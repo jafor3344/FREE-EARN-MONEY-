@@ -259,32 +259,9 @@
 
             updateContinuous(activeSim, pressure) {
                 try {
-                    if (!this.canPlay()) return;
-                    const now = this.ctx.currentTime;
-
-                    if (this.sawGain && this.sawOscA && this.sawOscB && this.sawFilter) {
-                        if (activeSim) {
-                            this.sawGain.gain.setTargetAtTime(0.065 + pressure * 0.055, now, 0.05);
-                            this.sawOscA.frequency.setTargetAtTime(115 + pressure * 55, now, 0.07);
-                            this.sawOscB.frequency.setTargetAtTime(345 + pressure * 165, now, 0.07);
-                            this.sawFilter.frequency.setTargetAtTime(380 + pressure * 440, now, 0.07);
-                        } else {
-                            this.sawGain.gain.setTargetAtTime(0.0001, now, 0.03);
-                        }
-                    }
-
-                    if (!activeSim) return;
-
-                    if (this.nextStepTime < now) {
-                        this.nextStepTime = now;
-                    }
-
-                    while (this.nextStepTime < now + 0.11) {
-                        this.scheduleSynthPulse(this.nextStepTime, this.stepIndex, pressure);
-                        const stepSec = Math.max(0.072, 0.106 - pressure * 0.032);
-                        this.nextStepTime += stepSec;
-                        this.stepIndex++;
-                    }
+                    if (!this.ctx || !this.sawGain) return;
+                    // Blade/synth continuous sound is disabled; ball bounce sound remains active
+                    this.sawGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.02);
                 } catch (_) {}
             },
 
@@ -344,39 +321,7 @@
             },
 
             playSawSpawn(count) {
-                try {
-                    if (!this.canPlay()) return;
-                    const now = this.ctx.currentTime;
-                    if (now - this.lastSpawnSfx < 0.028) return;
-                    this.lastSpawnSfx = now;
-
-                    const scale = [392.0, 440.0, 523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51];
-                    const freq = scale[Math.min(Math.floor(count / 6), scale.length - 1)] * (0.98 + Math.random() * 0.04);
-
-                    const pop = this.ctx.createOscillator();
-                    const popGain = this.ctx.createGain();
-                    pop.type = 'sine';
-                    pop.frequency.setValueAtTime(freq, now);
-                    pop.frequency.exponentialRampToValueAtTime(freq * 1.04, now + 0.11);
-                    popGain.gain.setValueAtTime(0.19, now);
-                    popGain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
-                    pop.connect(popGain);
-                    popGain.connect(this.bus);
-                    pop.start(now);
-                    pop.stop(now + 0.14);
-
-                    const slice = this.ctx.createOscillator();
-                    const sliceGain = this.ctx.createGain();
-                    slice.type = 'sawtooth';
-                    slice.frequency.setValueAtTime(freq * 2.7, now);
-                    slice.frequency.exponentialRampToValueAtTime(freq * 4.1, now + 0.05);
-                    sliceGain.gain.setValueAtTime(0.10, now);
-                    sliceGain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
-                    slice.connect(sliceGain);
-                    sliceGain.connect(this.bus);
-                    slice.start(now);
-                    slice.stop(now + 0.065);
-                } catch (_) {}
+                // Blade sound disabled per request
             },
 
             playMerge(radius, baseRadius) {
@@ -418,7 +363,7 @@
 
             playWallBounce(speed) {
                 try {
-                    if (!this.canPlay() || speed < 2.2) return;
+                    if (!this.canPlay() || speed < 1.0) return;
                     const now = this.ctx.currentTime;
                     if (now - this.lastWallSfx < 0.03) return;
                     this.lastWallSfx = now;
@@ -428,7 +373,7 @@
                     osc.type = 'sine';
                     osc.frequency.setValueAtTime(250 + Math.min(speed * 14, 240), now);
                     osc.frequency.exponentialRampToValueAtTime(115, now + 0.04);
-                    gain.gain.setValueAtTime(Math.min(speed * 0.008, 0.065), now);
+                    gain.gain.setValueAtTime(Math.min(Math.max(speed * 0.014, 0.035), 0.11), now);
                     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
                     osc.connect(gain);
                     gain.connect(this.bus);
@@ -831,19 +776,18 @@
         // =====================================================================
         // 4. SIMULATION STATE, GEOMETRY & TIMING CONSTANTS
         // =====================================================================
-        const GRAVITY = 0.34;
-        const WALL_BOUNCE = 0.72;
-        const BALL_BOUNCE = 0.68;
-        const SAW_BOUNCE = 0.78;
+        const GRAVITY = 0.22;
+        const WALL_BOUNCE = 0.52;
+        const BALL_BOUNCE = 0.48;
+        const SAW_BOUNCE = 0.56;
         const SAW_COOLDOWN_FRAMES = 3;
         const MERGE_GRACE_FRAMES = 5;
         const MAX_BALLS = 240;
 
-        // Bursts when packed fill leaves virtually no open space inside the ring
+        // When completely packed with no open space, pressure builds over 5.0s then bursts
         const FULL_PACK_RATIO = 0.94;
-        const TIGHT_PACK_RATIO = 0.91;
-        const TIGHT_PACK_MIN_SEC = 14.0;
-        const HARD_LIMIT_SECONDS = 35.0;
+        const FULL_BUILDUP_SECONDS = 5.0;
+        const HARD_LIMIT_SECONDS = 40.0;
         const BURST_FRAMES = 45; // ~0.75s at 60fps
 
         let viewW = 360;
@@ -852,6 +796,7 @@
 
         let mode = 'RUN'; // 'RUN' | 'BURST'
         let elapsedSec = 0;
+        let fullPackElapsedSec = 0;
         let lastTs = 0;
         let paceAccumulator = 0;
         let burstFramesLeft = 0;
@@ -901,7 +846,7 @@
                 this.mass = radius * radius;
                 this.code = code;
                 this.angle = Math.random() * Math.PI * 2;
-                this.spin = (Math.random() - 0.5) * 0.24;
+                this.spin = (Math.random() - 0.5) * 0.14;
                 this.sawCooldown = 0;
                 this.mergeGrace = MERGE_GRACE_FRAMES;
                 this.popScale = 0.35;
@@ -1016,17 +961,17 @@
             const r = getBaseRadius();
             const tx = -ny;
             const ty = nx;
-            const speed = 5.4 + Math.random() * 2.0;
+            const speed = 3.0 + Math.random() * 1.2;
 
             if (parentBall) {
-                parentBall.vx = nx * speed + tx * 2.1 + (Math.random() - 0.5) * 1.6;
-                parentBall.vy = ny * speed + ty * 2.1 - 1.4;
+                parentBall.vx = nx * speed + tx * 1.1 + (Math.random() - 0.5) * 0.9;
+                parentBall.vy = ny * speed + ty * 1.1 - 0.8;
             }
 
             const sx = (parentBall ? parentBall.x : ring.cx + nx * (saw.tipR + r)) + tx * (r * 0.6) + nx * 2.5;
             const sy = (parentBall ? parentBall.y : ring.cy + ny * (saw.tipR + r)) + ty * (r * 0.6) + ny * 2.5;
-            const cvx = nx * (speed * 1.04) - tx * 2.3 + (Math.random() - 0.5) * 1.6;
-            const cvy = ny * (speed * 1.04) - ty * 2.3 - 1.4;
+            const cvx = nx * (speed * 1.02) - tx * 1.2 + (Math.random() - 0.5) * 0.9;
+            const cvy = ny * (speed * 1.02) - ty * 1.2 - 0.8;
 
             const child = new FlagBall(sx, sy, cvx, cvy, r, code);
             child.sawCooldown = SAW_COOLDOWN_FRAMES;
@@ -1074,8 +1019,8 @@
                 }
             }
 
-            const vx = (Math.random() - 0.5) * 4.5;
-            const vy = 3.0 + Math.random() * 2.2;
+            const vx = (Math.random() - 0.5) * 2.6;
+            const vy = 1.8 + Math.random() * 1.4;
             balls.push(new FlagBall(sx, sy, vx, vy, r, pickPoolFlag()));
             SoundEngine.playSawSpawn(balls.length);
         }
@@ -1096,8 +1041,8 @@
 
             b1.x = mx;
             b1.y = my;
-            b1.vx = mvx * 0.78 + (Math.random() - 0.5) * 2.2;
-            b1.vy = Math.min(mvy * 0.78 - 2.4, -2.0);
+            b1.vx = mvx * 0.65 + (Math.random() - 0.5) * 1.4;
+            b1.vy = Math.min(mvy * 0.65 - 1.4, -1.2);
             b1.targetRadius = grownR;
             b1.mass = grownR * grownR;
             b1.mergeGrace = MERGE_GRACE_FRAMES;
@@ -1253,6 +1198,7 @@
         function resetSimulation() {
             mode = 'RUN';
             elapsedSec = 0;
+            fullPackElapsedSec = 0;
             paceAccumulator = 0;
             burstFramesLeft = 0;
             flashAlpha = 0;
@@ -1279,8 +1225,8 @@
 
             const r = getBaseRadius();
             const topY = ring.cy - ring.innerR * 0.62;
-            balls.push(new FlagBall(ring.cx - r * 1.4, topY, 2.8, 1.8, r, 'BD'));
-            balls.push(new FlagBall(ring.cx + r * 1.4, topY - 4, -2.8, 1.9, r, 'BR'));
+            balls.push(new FlagBall(ring.cx - r * 1.4, topY, 1.6, 1.1, r, 'BD'));
+            balls.push(new FlagBall(ring.cx + r * 1.4, topY - 4, -1.6, 1.2, r, 'BR'));
         }
 
         // =====================================================================
@@ -1366,7 +1312,7 @@
             elapsedSec += dtSec;
             if (ring.scale < 1) ring.scale += (1 - ring.scale) * 0.22;
 
-            saw.angle += saw.spinSpeed * (1 + pressure * 0.25);
+            saw.angle += saw.spinSpeed * (1 + pressure * 0.15);
             ring.facetAngle -= 0.011;
 
             const ringArea = Math.max(100, Math.PI * (ring.innerR * ring.innerR - saw.tipR * saw.tipR));
@@ -1376,29 +1322,31 @@
             }
             fillRatio = ballArea / ringArea;
 
-            // Keep filling the ring until balls pack tightly with almost no gap left
-            const desiredFill = Math.min(0.97, (elapsedSec / 26.0) * 0.96);
+            // Fill ring until no open space remains
+            const desiredFill = Math.min(0.97, (elapsedSec / 28.0) * 0.96);
             if (fillRatio < desiredFill && elapsedSec < HARD_LIMIT_SECONDS) {
-                paceAccumulator += dtSec * (4.2 + (desiredFill - fillRatio) * 34.0);
+                paceAccumulator += dtSec * (4.0 + (desiredFill - fillRatio) * 32.0);
                 if (paceAccumulator >= 1.0) {
                     paceAccumulator = 0;
                     spawnPaceBall();
                 }
             }
 
-            pressure = Math.min(1, Math.max(0, (fillRatio - 0.65) / 0.29));
-
-            if (pressure > 0.15) {
-                shakeMag = Math.max(shakeMag, pressure * 6.5);
+            // Once full with no space left, gradually build pressure for 5 seconds before bursting
+            if (fillRatio >= FULL_PACK_RATIO) {
+                fullPackElapsedSec += dtSec;
+                pressure = Math.min(1, fullPackElapsedSec / FULL_BUILDUP_SECONDS);
+                shakeMag = Math.max(shakeMag, pressure * 12.0);
+            } else {
+                fullPackElapsedSec = Math.max(0, fullPackElapsedSec - dtSec * 0.5);
+                pressure = Math.min(0.35, Math.max(0, (fillRatio - 0.75) / 0.20) * 0.35);
             }
 
             SoundEngine.updateContinuous(true, pressure);
 
-            // Shatter when the ring is packed full with no open space remaining
-            const fullBurst = fillRatio >= FULL_PACK_RATIO;
-            const tightBurst = fillRatio >= TIGHT_PACK_RATIO && elapsedSec >= TIGHT_PACK_MIN_SEC;
+            const fullBurstAfter5s = fillRatio >= FULL_PACK_RATIO && fullPackElapsedSec >= FULL_BUILDUP_SECONDS;
             const limitBurst = elapsedSec >= HARD_LIMIT_SECONDS;
-            if (fullBurst || tightBurst || limitBurst) {
+            if (fullBurstAfter5s || limitBurst) {
                 triggerShatterBurst();
                 return;
             }
@@ -1415,13 +1363,13 @@
                     b.y += b.vy * h;
                     b.angle += b.spin * h;
 
-                    if (step === 0 && fillRatio < 0.78 && (b.vx * b.vx + b.vy * b.vy) < 18) {
+                    if (step === 0 && fillRatio < 0.72 && (b.vx * b.vx + b.vy * b.vy) < 8) {
                         const kickA = Math.atan2(ring.cy - b.y, ring.cx - b.x) + (Math.random() - 0.5) * 1.4;
-                        b.vx += Math.cos(kickA) * 1.5;
-                        b.vy += Math.sin(kickA) * 1.5 - 1.8;
+                        b.vx += Math.cos(kickA) * 0.8;
+                        b.vy += Math.sin(kickA) * 0.8 - 1.0;
                     }
 
-                    // Inner ring bounce with reduced force
+                    // Inner ring bounce with gentle speed
                     const dx = b.x - ring.cx;
                     const dy = b.y - ring.cy;
                     const d = Math.hypot(dx, dy);
@@ -1439,18 +1387,18 @@
                             const vt = b.vx * tx + b.vy * ty;
                             b.vx -= (1 + WALL_BOUNCE) * vn * nx;
                             b.vy -= (1 + WALL_BOUNCE) * vn * ny;
-                            const tanKick = (Math.random() - 0.5) * 1.4;
+                            const tanKick = (Math.random() - 0.5) * 0.7;
                             b.vx += tx * tanKick;
                             b.vy += ty * tanKick;
-                            if (ny > 0.25 && Math.abs(b.vy) < 5.5 && fillRatio < 0.78) {
-                                b.vy -= 1.4;
+                            if (ny > 0.25 && Math.abs(b.vy) < 3.2 && fillRatio < 0.72) {
+                                b.vy -= 0.7;
                             }
-                            b.spin = vt / Math.max(4, b.radius * 1.25);
+                            b.spin = vt / Math.max(4, b.radius * 1.4);
                             if (step === 0) SoundEngine.playWallBounce(vn);
                         }
                     }
 
-                    // Central 18-tooth circular saw bounce & instant spawn with softer force
+                    // Central 18-tooth circular saw bounce & instant spawn with gentle speed
                     const sdx = b.x - ring.cx;
                     const sdy = b.y - ring.cy;
                     const sd = Math.hypot(sdx, sdy);
@@ -1463,7 +1411,7 @@
 
                         const tx = -ny;
                         const ty = nx;
-                        const rimSp = saw.spinSpeed * saw.tipR * 0.72;
+                        const rimSp = saw.spinSpeed * saw.tipR * 0.42;
                         const rvx = b.vx - tx * rimSp;
                         const rvy = b.vy - ty * rimSp;
                         const vn = rvx * nx + rvy * ny;
@@ -1471,12 +1419,15 @@
                             b.vx -= (1 + SAW_BOUNCE) * vn * nx;
                             b.vy -= (1 + SAW_BOUNCE) * vn * ny;
                         }
-                        b.vx += nx * 1.3 + tx * 1.4;
-                        b.vy += ny * 1.3 + ty * 1.4 - 0.6;
-                        b.spin += 0.20;
+                        b.vx += nx * 0.7 + tx * 0.8;
+                        b.vy += ny * 0.7 + ty * 0.8 - 0.3;
+                        b.spin += 0.12;
 
                         if (step === 0 && b.sawCooldown === 0) {
                             spawnFlagBall(b, nx, ny);
+                            if (Math.abs(b.vx) + Math.abs(b.vy) > 1.0) {
+                                SoundEngine.playWallBounce(Math.hypot(b.vx, b.vy));
+                            }
                         }
                     }
                 }
@@ -1928,8 +1879,8 @@
                     const dx = b.x - px;
                     const dy = b.y - py;
                     const d = Math.hypot(dx, dy) || 1;
-                    b.vx += (dx / d) * 2.8 + (Math.random() - 0.5) * 2.0;
-                    b.vy += (dy / d) * 2.8 - 3.4;
+                    b.vx += (dx / d) * 1.4 + (Math.random() - 0.5) * 1.0;
+                    b.vy += (dy / d) * 1.4 - 1.6;
                 }
             });
         }
