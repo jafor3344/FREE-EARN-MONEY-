@@ -221,52 +221,40 @@
                 try {
                     if (!this.canPlay()) return;
                     const now = this.ctx.currentTime;
-                    if (now - this.lastMergeSfx < 0.04) return;
+                    if (now - this.lastMergeSfx < 0.045) return;
                     this.lastMergeSfx = now;
 
                     const ratio = Math.min(radius / Math.max(baseRadius, 1), 3.0);
-                    const freq = Math.max(150, 350 - ratio * 55);
+                    const freq = Math.max(160, 360 - ratio * 50);
 
                     const osc1 = this.ctx.createOscillator();
                     const gain1 = this.ctx.createGain();
                     osc1.type = 'sine';
-                    osc1.frequency.setValueAtTime(freq * 0.75, now);
-                    osc1.frequency.exponentialRampToValueAtTime(freq * 1.45, now + 0.09);
-                    osc1.frequency.exponentialRampToValueAtTime(freq, now + 0.22);
-                    gain1.gain.setValueAtTime(0.26, now);
-                    gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+                    osc1.frequency.setValueAtTime(freq * 0.8, now);
+                    osc1.frequency.exponentialRampToValueAtTime(freq * 1.35, now + 0.09);
+                    osc1.frequency.exponentialRampToValueAtTime(freq, now + 0.21);
+                    gain1.gain.setValueAtTime(0.24, now);
+                    gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.23);
                     osc1.connect(gain1);
                     gain1.connect(this.bus);
                     osc1.start(now);
-                    osc1.stop(now + 0.25);
-
-                    const osc2 = this.ctx.createOscillator();
-                    const gain2 = this.ctx.createGain();
-                    osc2.type = 'triangle';
-                    osc2.frequency.setValueAtTime(freq * 1.5, now);
-                    osc2.frequency.exponentialRampToValueAtTime(freq * 2.0, now + 0.18);
-                    gain2.gain.setValueAtTime(0.13, now);
-                    gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.20);
-                    osc2.connect(gain2);
-                    gain2.connect(this.bus);
-                    osc2.start(now);
-                    osc2.stop(now + 0.21);
+                    osc1.stop(now + 0.24);
                 } catch (_) {}
             },
 
             playWallBounce(speed) {
                 try {
-                    if (!this.canPlay() || speed < 0.45) return;
+                    if (!this.canPlay() || speed < 0.35) return;
                     const now = this.ctx.currentTime;
-                    if (now - this.lastWallSfx < 0.028) return;
+                    if (now - this.lastWallSfx < 0.035) return;
                     this.lastWallSfx = now;
 
                     const osc = this.ctx.createOscillator();
                     const gain = this.ctx.createGain();
                     osc.type = 'sine';
-                    osc.frequency.setValueAtTime(260 + Math.min(speed * 18, 260), now);
-                    osc.frequency.exponentialRampToValueAtTime(120, now + 0.045);
-                    gain.gain.setValueAtTime(Math.min(Math.max(speed * 0.022, 0.045), 0.13), now);
+                    osc.frequency.setValueAtTime(280 + Math.min(speed * 16, 220), now);
+                    osc.frequency.exponentialRampToValueAtTime(135, now + 0.045);
+                    gain.gain.setValueAtTime(Math.min(Math.max(speed * 0.02, 0.04), 0.12), now);
                     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
                     osc.connect(gain);
                     gain.connect(this.bus);
@@ -667,20 +655,21 @@
         }
 
         // =====================================================================
-        // 4. SIMULATION STATE, GEOMETRY & 50s TIMING CONSTANTS
+        // 4. SIMULATION STATE, GEOMETRY & GRADUAL PACING CONSTANTS
         // =====================================================================
-        const GRAVITY = 0.21;
-        const WALL_BOUNCE = 0.50;
-        const BALL_BOUNCE = 0.46;
-        const SAW_BOUNCE = 0.54;
-        const SAW_COOLDOWN_FRAMES = 4;
-        const MERGE_GRACE_FRAMES = 5;
-        const MAX_BALLS = 320;
+        const GRAVITY = 0.18;
+        const WALL_BOUNCE = 0.66;
+        const BALL_BOUNCE = 0.62;
+        const SAW_BOUNCE = 0.68;
+        const SAW_COOLDOWN_FRAMES = 14;
+        const MERGE_GRACE_FRAMES = 8;
+        const SPLIT_CHANCE = 0.08; // Matches gradual split rhythm from reference video
+        const MAX_BALLS = 260;
 
-        // Complete cycle finishes within 50.0 seconds, with 5.0s pressure buildup when full
-        const FULL_PACK_RATIO = 0.93;
-        const FULL_BUILDUP_SECONDS = 5.0;
-        const TOTAL_CYCLE_SECONDS = 50.0;
+        // Ring fills steadily like the reference video, then bursts cleanly
+        const FULL_PACK_RATIO = 0.92;
+        const FULL_BUILDUP_SECONDS = 4.0;
+        const TOTAL_CYCLE_SECONDS = 45.0;
         const BURST_FRAMES = 45; // ~0.75s at 60fps
 
         let viewW = 360;
@@ -710,11 +699,11 @@
 
         const saw = {
             angle: 0,
-            spinSpeed: 0.24,
-            bodyR: 19,
-            toothLen: 5.8,
-            tipR: 24.8,
-            hubR: 7,
+            spinSpeed: 0.22,
+            bodyR: 18,
+            toothLen: 5.4,
+            tipR: 23.4,
+            hubR: 6.5,
             teeth: 18
         };
 
@@ -739,7 +728,7 @@
                 this.mass = radius * radius;
                 this.code = code;
                 this.angle = Math.random() * Math.PI * 2;
-                this.spin = (Math.random() - 0.5) * 0.14;
+                this.spin = (Math.random() - 0.5) * 0.12;
                 this.sawCooldown = 0;
                 this.mergeGrace = MERGE_GRACE_FRAMES;
                 this.popScale = 0.35;
@@ -753,7 +742,7 @@
                 if (this.glow > 0) this.glow = Math.max(0, this.glow - 0.06);
                 if (this.popScale < 1) this.popScale += (1 - this.popScale) * 0.32;
                 if (Math.abs(this.targetRadius - this.radius) > 0.05) {
-                    this.radius += (this.targetRadius - this.radius) * 0.26;
+                    this.radius += (this.targetRadius - this.radius) * 0.18;
                     this.mass = this.radius * this.radius;
                 }
             }
@@ -786,11 +775,11 @@
         }
 
         function getBaseRadius() {
-            return Math.max(4.5, ring.innerR * 0.066);
+            return Math.max(4.5, ring.innerR * 0.064);
         }
 
         function getMaxRadius() {
-            return Math.max(10, ring.innerR * 0.185);
+            return Math.max(9.5, ring.innerR * 0.165);
         }
 
         function initMotes() {
@@ -820,15 +809,13 @@
                     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
                 }
 
-                // Slightly smaller ring tuned for 9:15 vertical arena
                 ring.cx = viewW * 0.5;
                 ring.cy = viewH * 0.5;
                 ring.innerR = Math.min(viewW * 0.39, viewH * 0.255);
                 ring.outerR = ring.innerR * 1.09;
 
-                // Smaller saw blade
-                saw.bodyR = ring.innerR * 0.142;
-                saw.toothLen = ring.innerR * 0.044;
+                saw.bodyR = ring.innerR * 0.138;
+                saw.toothLen = ring.innerR * 0.042;
                 saw.tipR = saw.bodyR + saw.toothLen;
                 saw.hubR = saw.bodyR * 0.36;
 
@@ -837,64 +824,61 @@
         }
 
         function pickPoolFlag() {
-            if (balls.length > 0 && Math.random() < 0.65) {
-                return balls[Math.floor(Math.random() * balls.length)].code;
-            }
             if (activePool.length > 0) {
                 return activePool[Math.floor(Math.random() * activePool.length)];
             }
             return COUNTRY_CODES[Math.floor(Math.random() * COUNTRY_CODES.length)];
         }
 
-        // Spawns a new small flag ball each time a ball hits the saw blade
+        // Gradual split on saw/wall bounce so ball count grows smoothly without surging all at once
         function spawnFlagBall(parentBall, nx, ny) {
             if (mode !== 'RUN' || balls.length >= MAX_BALLS) return;
             if (parentBall && parentBall.sawCooldown > 0) return;
 
             if (parentBall) parentBall.sawCooldown = SAW_COOLDOWN_FRAMES;
 
-            const code = pickPoolFlag();
+            const code = parentBall && Math.random() < 0.75 ? parentBall.code : pickPoolFlag();
             const r = getBaseRadius();
             const tx = -ny;
             const ty = nx;
-            const speed = 2.7 + Math.random() * 1.1;
+            const speed = 2.4 + Math.random() * 0.9;
 
             if (parentBall) {
-                parentBall.vx = nx * speed + tx * 1.0 + (Math.random() - 0.5) * 0.8;
-                parentBall.vy = ny * speed + ty * 1.0 - 0.7;
+                parentBall.vx = nx * speed + tx * 0.8 + (Math.random() - 0.5) * 0.6;
+                parentBall.vy = ny * speed + ty * 0.8 - 0.5;
             }
 
-            const sx = (parentBall ? parentBall.x : ring.cx + nx * (saw.tipR + r)) + tx * (r * 0.65) + nx * 2.2;
-            const sy = (parentBall ? parentBall.y : ring.cy + ny * (saw.tipR + r)) + ty * (r * 0.65) + ny * 2.2;
-            const cvx = nx * (speed * 1.02) - tx * 1.1 + (Math.random() - 0.5) * 0.8;
-            const cvy = ny * (speed * 1.02) - ty * 1.1 - 0.7;
+            const sx = (parentBall ? parentBall.x : ring.cx + nx * (saw.tipR + r)) + tx * (r * 0.75) + nx * 2.5;
+            const sy = (parentBall ? parentBall.y : ring.cy + ny * (saw.tipR + r)) + ty * (r * 0.75) + ny * 2.5;
+            const cvx = nx * (speed * 0.95) - tx * 0.9 + (Math.random() - 0.5) * 0.6;
+            const cvy = ny * (speed * 0.95) - ty * 0.9 - 0.5;
 
             const child = new FlagBall(sx, sy, cvx, cvy, r, code);
-            child.sawCooldown = SAW_COOLDOWN_FRAMES;
+            child.sawCooldown = SAW_COOLDOWN_FRAMES + 4;
             balls.push(child);
 
             slashLines.push({
                 x: sx,
                 y: sy,
                 angle: Math.atan2(ny, nx) + Math.PI * 0.5,
-                len: ring.innerR * 0.22,
+                len: ring.innerR * 0.18,
                 life: 1.0
             });
 
             const sparks = ['#ffbe0b', '#ff3b30', '#ffffff', '#ffd166', '#ff6b35'];
-            for (let i = 0; i < 8; i++) {
-                const spread = (Math.random() - 0.5) * 3.6;
-                const sp = 2.8 + Math.random() * 4.2;
+            for (let i = 0; i < 6; i++) {
+                const spread = (Math.random() - 0.5) * 2.8;
+                const sp = 2.0 + Math.random() * 3.0;
                 particles.push({
                     x: sx,
                     y: sy,
                     vx: (nx * 0.6 + tx * 0.8) * sp + spread,
                     vy: (ny * 0.6 + ty * 0.8) * sp + spread,
-                    size: 1.3 + Math.random() * 1.8,
+                    size: 1.2 + Math.random() * 1.5,
                     color: sparks[i % sparks.length],
                     life: 1.0,
-                    decay: 0.055,
-                    grav: 0.09
+                    decay: 0.06,
+                    grav: 0.08
                 });
             }
 
@@ -910,17 +894,17 @@
             const sy = ring.cy + Math.sin(angle) * dist;
 
             for (let i = 0; i < balls.length; i++) {
-                if (Math.hypot(balls[i].x - sx, balls[i].y - sy) < balls[i].radius + r * 0.85) {
+                if (Math.hypot(balls[i].x - sx, balls[i].y - sy) < balls[i].radius + r * 0.95) {
                     return;
                 }
             }
 
-            const vx = (Math.random() - 0.5) * 2.2;
-            const vy = 1.6 + Math.random() * 1.2;
+            const vx = (Math.random() - 0.5) * 2.0;
+            const vy = 1.4 + Math.random() * 1.0;
             balls.push(new FlagBall(sx, sy, vx, vy, r, pickPoolFlag()));
         }
 
-        // Same-flag balls colliding grow gradually into larger flag balls
+        // Same-flag balls grow gradually into slightly larger balls on collision
         function mergeBalls(b1, b2) {
             const totalM = Math.max(1, b1.mass + b2.mass);
             const mx = (b1.x * b1.mass + b2.x * b2.mass) / totalM;
@@ -930,19 +914,17 @@
 
             const baseR = getBaseRadius();
             const maxR = getMaxRadius();
-            const grownR = Math.min(
-                maxR,
-                Math.sqrt(b1.targetRadius * b1.targetRadius + b2.targetRadius * b2.targetRadius) * 0.94
-            );
+            const currentR = Math.max(b1.targetRadius, b2.targetRadius);
+            const grownR = Math.min(maxR, currentR + baseR * 0.24);
 
             b1.x = mx;
             b1.y = my;
-            b1.vx = mvx * 0.65 + (Math.random() - 0.5) * 1.2;
-            b1.vy = Math.min(mvy * 0.65 - 1.2, -1.0);
+            b1.vx = mvx * 0.72 + (Math.random() - 0.5) * 0.9;
+            b1.vy = Math.min(mvy * 0.72 - 0.8, -0.7);
             b1.targetRadius = grownR;
             b1.mass = grownR * grownR;
             b1.mergeGrace = MERGE_GRACE_FRAMES;
-            b1.glow = 1.0;
+            b1.glow = 0.85;
 
             const sdx = b1.x - ring.cx;
             const sdy = b1.y - ring.cy;
@@ -967,26 +949,10 @@
                 x: mx,
                 y: my,
                 r: grownR * 0.65,
-                maxR: grownR * 1.85,
+                maxR: grownR * 1.65,
                 color: pal[0] === '#141414' ? '#f5c542' : pal[0],
-                life: 1.0
+                life: 0.9
             });
-
-            for (let i = 0; i < 10; i++) {
-                const a = (i / 10) * Math.PI * 2 + Math.random() * 0.3;
-                const sp = 2.2 + Math.random() * 4.0;
-                particles.push({
-                    x: mx,
-                    y: my,
-                    vx: Math.cos(a) * sp,
-                    vy: Math.sin(a) * sp - 1.2,
-                    size: 1.8 + Math.random() * 2.0,
-                    color: pal[i % pal.length],
-                    life: 1.0,
-                    decay: 0.04,
-                    grav: 0.14
-                });
-            }
 
             SoundEngine.playMerge(grownR, baseR);
         }
@@ -1103,12 +1069,12 @@
             pressure = 0;
             ring.scale = 0.88;
 
-            const pool = COUNTRY_CODES.filter((c) => c !== 'BD');
+            const pool = COUNTRY_CODES.filter((c) => c !== 'BD' && c !== 'BR');
             for (let i = pool.length - 1; i > 0; i--) {
                 const j = Math.floor(Math.random() * (i + 1));
                 [pool[i], pool[j]] = [pool[j], pool[i]];
             }
-            activePool = ['BD', ...pool.slice(0, 12)];
+            activePool = ['BD', 'BR', ...pool.slice(0, 6)];
 
             balls = [];
             particles = [];
@@ -1119,10 +1085,11 @@
             sawPieces = [];
             whiteStreaks = [];
 
-            // Starts with first ball jumping toward the saw blade
+            // Starts with 2 balls bouncing gently like the video
             const r = getBaseRadius();
-            const startY = ring.cy + ring.innerR * 0.55;
-            balls.push(new FlagBall(ring.cx - r * 0.6, startY, 1.1, -3.4, r, 'BD'));
+            const topY = ring.cy - ring.innerR * 0.55;
+            balls.push(new FlagBall(ring.cx - r * 1.5, topY, 2.1, 1.4, r, 'BD'));
+            balls.push(new FlagBall(ring.cx + r * 1.5, topY + 6, -2.1, 1.5, r, 'BR'));
         }
 
         // =====================================================================
@@ -1207,7 +1174,7 @@
             elapsedSec += dtSec;
             if (ring.scale < 1) ring.scale += (1 - ring.scale) * 0.22;
 
-            saw.angle += saw.spinSpeed * (1 + pressure * 0.15);
+            saw.angle += saw.spinSpeed * (1 + pressure * 0.12);
             ring.facetAngle -= 0.011;
 
             const ringArea = Math.max(100, Math.PI * (ring.innerR * ring.innerR - saw.tipR * saw.tipR));
@@ -1217,17 +1184,16 @@
             }
             fillRatio = ballArea / ringArea;
 
-            // Pace fill so ring is tightly packed around ~45s and finishes cleanly within 50s
-            const desiredFill = Math.min(0.96, (elapsedSec / 44.0) * 0.95);
+            // Smooth fill curve matching the reference video
+            const desiredFill = Math.min(0.95, Math.pow(elapsedSec / 38.0, 1.35) * 0.94);
             if (fillRatio < desiredFill && elapsedSec < TOTAL_CYCLE_SECONDS - 1.0) {
-                paceAccumulator += dtSec * (2.4 + (desiredFill - fillRatio) * 18.0);
+                paceAccumulator += dtSec * (0.8 + (desiredFill - fillRatio) * 14.0);
                 if (paceAccumulator >= 1.0) {
                     paceAccumulator = 0;
                     spawnPaceBall();
                 }
             }
 
-            // Once full with no open space left, build pressure over 5.0s then shatter
             if (fillRatio >= FULL_PACK_RATIO) {
                 fullPackElapsedSec += dtSec;
                 pressure = Math.min(1, fullPackElapsedSec / FULL_BUILDUP_SECONDS);
@@ -1235,15 +1201,15 @@
             } else {
                 fullPackElapsedSec = Math.max(0, fullPackElapsedSec - dtSec * 0.5);
                 const timePressure = Math.max(0, (elapsedSec - (TOTAL_CYCLE_SECONDS - FULL_BUILDUP_SECONDS)) / FULL_BUILDUP_SECONDS);
-                pressure = Math.min(1, Math.max(timePressure, (fillRatio - 0.75) / 0.20 * 0.35));
+                pressure = Math.min(1, Math.max(timePressure, (fillRatio - 0.78) / 0.16 * 0.3));
                 if (timePressure > 0) {
                     shakeMag = Math.max(shakeMag, timePressure * 10.0);
                 }
             }
 
-            const fullBurstAfter5s = fillRatio >= FULL_PACK_RATIO && fullPackElapsedSec >= FULL_BUILDUP_SECONDS;
-            const endAt50s = elapsedSec >= TOTAL_CYCLE_SECONDS;
-            if (fullBurstAfter5s || endAt50s) {
+            const fullBurstAfterBuildup = fillRatio >= FULL_PACK_RATIO && fullPackElapsedSec >= FULL_BUILDUP_SECONDS;
+            const endAtCycleLimit = elapsedSec >= TOTAL_CYCLE_SECONDS;
+            if (fullBurstAfterBuildup || endAtCycleLimit) {
                 triggerShatterBurst();
                 return;
             }
@@ -1260,10 +1226,10 @@
                     b.y += b.vy * h;
                     b.angle += b.spin * h;
 
-                    if (step === 0 && fillRatio < 0.72 && (b.vx * b.vx + b.vy * b.vy) < 6) {
+                    if (step === 0 && fillRatio < 0.75 && (b.vx * b.vx + b.vy * b.vy) < 4.5) {
                         const kickA = Math.atan2(ring.cy - b.y, ring.cx - b.x) + (Math.random() - 0.5) * 1.4;
-                        b.vx += Math.cos(kickA) * 0.7;
-                        b.vy += Math.sin(kickA) * 0.7 - 0.9;
+                        b.vx += Math.cos(kickA) * 0.55;
+                        b.vy += Math.sin(kickA) * 0.55 - 0.7;
                     }
 
                     // Inner ring bounce
@@ -1284,18 +1250,23 @@
                             const vt = b.vx * tx + b.vy * ty;
                             b.vx -= (1 + WALL_BOUNCE) * vn * nx;
                             b.vy -= (1 + WALL_BOUNCE) * vn * ny;
-                            const tanKick = (Math.random() - 0.5) * 0.6;
+                            const tanKick = (Math.random() - 0.5) * 0.45;
                             b.vx += tx * tanKick;
                             b.vy += ty * tanKick;
-                            if (ny > 0.25 && Math.abs(b.vy) < 3.0 && fillRatio < 0.75) {
-                                b.vy -= 0.65;
+                            if (ny > 0.25 && Math.abs(b.vy) < 2.6 && fillRatio < 0.75) {
+                                b.vy -= 0.55;
                             }
                             b.spin = vt / Math.max(4, b.radius * 1.4);
-                            if (step === 0) SoundEngine.playWallBounce(vn);
+                            if (step === 0) {
+                                SoundEngine.playWallBounce(vn);
+                                if (b.sawCooldown === 0 && Math.random() < SPLIT_CHANCE * 0.45) {
+                                    spawnFlagBall(b, -nx, -ny);
+                                }
+                            }
                         }
                     }
 
-                    // Central small circular saw bounce & spawn new small flag ball
+                    // Central saw bounce & gradual split
                     const sdx = b.x - ring.cx;
                     const sdy = b.y - ring.cy;
                     const sd = Math.hypot(sdx, sdy);
@@ -1308,7 +1279,7 @@
 
                         const tx = -ny;
                         const ty = nx;
-                        const rimSp = saw.spinSpeed * saw.tipR * 0.40;
+                        const rimSp = saw.spinSpeed * saw.tipR * 0.35;
                         const rvx = b.vx - tx * rimSp;
                         const rvy = b.vy - ty * rimSp;
                         const vn = rvx * nx + rvy * ny;
@@ -1316,17 +1287,22 @@
                             b.vx -= (1 + SAW_BOUNCE) * vn * nx;
                             b.vy -= (1 + SAW_BOUNCE) * vn * ny;
                         }
-                        b.vx += nx * 0.65 + tx * 0.75;
-                        b.vy += ny * 0.65 + ty * 0.75 - 0.25;
-                        b.spin += 0.12;
+                        b.vx += nx * 0.55 + tx * 0.65;
+                        b.vy += ny * 0.55 + ty * 0.65 - 0.2;
+                        b.spin += 0.10;
 
                         if (step === 0 && b.sawCooldown === 0) {
-                            spawnFlagBall(b, nx, ny);
+                            b.sawCooldown = SAW_COOLDOWN_FRAMES;
+                            if (Math.random() < SPLIT_CHANCE) {
+                                spawnFlagBall(b, nx, ny);
+                            } else {
+                                SoundEngine.playWallBounce(Math.hypot(b.vx, b.vy));
+                            }
                         }
                     }
                 }
 
-                // Ball-to-ball collision & same-flag merging into larger balls
+                // Ball-to-ball collision & gradual same-flag growth
                 for (let i = 0; i < balls.length; i++) {
                     const b1 = balls[i];
                     if (b1.mergedFlag) continue;
@@ -1341,14 +1317,15 @@
                         const distSq = dx * dx + dy * dy;
 
                         if (distSq < minD * minD && distSq > 0.00001) {
-                            const allowMerge = elapsedSec < 44.0 || fillRatio < 0.78;
+                            const allowMerge = elapsedSec < 36.0 || fillRatio < 0.72;
                             if (
                                 allowMerge &&
                                 b1.code === b2.code &&
                                 b1.mergeGrace === 0 &&
                                 b2.mergeGrace === 0 &&
                                 b1.targetRadius < getMaxRadius() * 0.96 &&
-                                b2.targetRadius < getMaxRadius() * 0.96
+                                b2.targetRadius < getMaxRadius() * 0.96 &&
+                                Math.random() < 0.38
                             ) {
                                 b1.mergedFlag = true;
                                 b2.mergedFlag = true;
@@ -1773,8 +1750,8 @@
                     const dx = b.x - px;
                     const dy = b.y - py;
                     const d = Math.hypot(dx, dy) || 1;
-                    b.vx += (dx / d) * 1.2 + (Math.random() - 0.5) * 0.9;
-                    b.vy += (dy / d) * 1.2 - 1.4;
+                    b.vx += (dx / d) * 1.1 + (Math.random() - 0.5) * 0.8;
+                    b.vy += (dy / d) * 1.1 - 1.3;
                 }
             });
         }
