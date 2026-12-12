@@ -1,2565 +1,297 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="bn">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title></title>
-<style>
-  * {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-    user-select: none;
-    -webkit-user-select: none;
-    -webkit-tap-highlight-color: transparent;
-  }
-
-  html, body {
-    width: 100%;
-    height: 100%;
-    background: #000000;
-    color: #ffffff;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    overflow: hidden;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  /* Strict 9:15 Vertical Stage */
-  #recordingStage {
-    position: relative;
-    aspect-ratio: 9 / 15;
-    height: 100vh;
-    height: 100dvh;
-    max-height: 100dvh;
-    max-width: min(100vw, 420px);
-    width: 100%;
-    background: #000000;
-    border-left: 1px solid rgba(255, 255, 255, 0.08);
-    border-right: 1px solid rgba(255, 255, 255, 0.08);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
-  }
-
-  /* Top-Right Compact Controls */
-  #topControls {
-    position: absolute;
-    top: 7px;
-    right: 8px;
-    z-index: 35;
-    display: flex;
-    gap: 5px;
-  }
-
-  .icon-btn {
-    height: 27px;
-    min-width: 27px;
-    padding: 0 8px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.13);
-    border: 1px solid rgba(255, 255, 255, 0.22);
-    color: #ffffff;
-    font-size: 11px;
-    font-weight: 800;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 4px;
-    cursor: pointer;
-    transition: transform 0.12s ease, background 0.15s ease;
-  }
-
-  .icon-btn:active {
-    transform: scale(0.92);
-  }
-
-  .icon-btn.recording {
-    background: #dc2626;
-    border-color: #fca5a5;
-    animation: recPulse 1.1s infinite;
-  }
-
-  @keyframes recPulse {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.72; }
-  }
-
-  .rec-dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: #f87171;
-    display: inline-block;
-  }
-
-  .icon-btn.recording .rec-dot {
-    background: #ffffff;
-  }
-
-  /* Centered HUD & Arena Stack */
-  #hudStack {
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding-top: 10px;
-  }
-
-  /* Centered  Title Directly Above Roster Strip */
-  #watermarkHeader {
-    width: 100%;
-    text-align: center;
-    font-size: 12.5px;
-    font-weight: 800;
-    letter-spacing: 0.22em;
-    text-transform: uppercase;
-    color: rgba(255, 255, 255, 0.42);
-    pointer-events: none;
-    white-space: nowrap;
-    margin-bottom: 6px;
-    z-index: 25;
-  }
-
-  /* Horizontal Player Roster Strip Above Arena */
-  #rosterStrip {
-    width: 94%;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    align-items: flex-start;
-    gap: 4px 5px;
-    margin-bottom: 3px;
-    z-index: 20;
-    pointer-events: none;
-  }
-
-  .roster-card {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    width: 28px;
-    transition: opacity 0.25s ease, filter 0.25s ease, transform 0.25s ease;
-  }
-
-  .roster-avatar-ring {
-    width: 20px;
-    height: 20px;
-    border-radius: 999px;
-    padding: 1px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .roster-avatar-ring canvas {
-    width: 100%;
-    height: 100%;
-    border-radius: 999px;
-    display: block;
-  }
-
-  .roster-label {
-    margin-top: 1px;
-    font-size: 5.5px;
-    font-weight: 800;
-    letter-spacing: 0.02em;
-    text-transform: uppercase;
-    color: rgba(255, 255, 255, 0.9);
-    max-width: 28px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    text-align: center;
-  }
-
-  .roster-card.eliminated {
-    opacity: 0.25;
-    filter: grayscale(1) brightness(0.75);
-    transform: scale(0.92);
-  }
-
-  /* Glowing Neon-Magenta Elimination Banner */
-  #outBannerWrap {
-    height: 24px;
-    width: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 22;
-    pointer-events: none;
-    margin-bottom: 2px;
-  }
-
-  #outBanner {
-    font-size: 15px;
-    font-weight: 900;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: #ffffff;
-    -webkit-text-stroke: 0.75px #d946ef;
-    text-shadow:
-      0 0 7px #e879f9,
-      0 0 15px #c026d3,
-      0 0 26px #9333ea,
-      0 2px 4px rgba(0, 0, 0, 0.92);
-    opacity: 0;
-    transform: scale(0.74);
-    transition: opacity 0.16s ease, transform 0.2s cubic-bezier(0.18, 0.89, 0.32, 1.28);
-    white-space: nowrap;
-  }
-
-  #outBanner.visible {
-    opacity: 1;
-    transform: scale(1);
-  }
-
-  /* Square Arena Canvas Wrapper */
-  #arenaWrapper {
-    position: relative;
-    width: 100%;
-    aspect-ratio: 1 / 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  #arenaCanvas {
-    display: block;
-    width: 100%;
-    height: 100%;
-    touch-action: manipulation;
-  }
-
-  /* Remaining Counter Below Arena */
-  #bottomCounterWrap {
-    width: 100%;
-    margin-top: 6px;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    pointer-events: none;
-    z-index: 20;
-  }
-
-  #remainingCounter {
-    font-size: 13px;
-    font-weight: 800;
-    letter-spacing: 0.05em;
-    color: rgba(255, 255, 255, 0.95);
-    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95);
-  }
-
-  /* Golden Champion Modal */
-  #winnerModal {
-    position: absolute;
-    inset: 0;
-    background: rgba(0, 0, 0, 0.82);
-    backdrop-filter: blur(4px);
-    z-index: 40;
-    display: none;
-    align-items: center;
-    justify-content: center;
-    padding: 16px;
-  }
-
-  #winnerModal.active {
-    display: flex;
-  }
-
-  .winner-card {
-    background: #000000;
-    border: 1.5px solid rgba(250, 204, 21, 0.92);
-    border-radius: 18px;
-    width: 100%;
-    max-width: 238px;
-    padding: 18px 14px;
-    text-align: center;
-    box-shadow: 0 0 40px rgba(250, 204, 21, 0.28);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-  }
-
-  #winnerAvatar {
-    width: 74px;
-    height: 74px;
-    border-radius: 999px;
-    border: 2.5px solid #facc15;
-    margin-bottom: 10px;
-    box-shadow: 0 0 20px rgba(250, 204, 21, 0.45);
-  }
-
-  #winnerTitle {
-    font-size: 17px;
-    font-weight: 900;
-    letter-spacing: 0.05em;
-    color: #ffffff;
-    margin-bottom: 4px;
-  }
-
-  #restartCountdownText {
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 0.12em;
-    color: #94a3b8;
-    margin-bottom: 12px;
-  }
-
-  #playAgainBtn {
-    width: 100%;
-    background: #ffffff;
-    color: #000000;
-    border: none;
-    border-radius: 11px;
-    padding: 9px 12px;
-    font-size: 12px;
-    font-weight: 900;
-    letter-spacing: 0.12em;
-    cursor: pointer;
-  }
-
-  #playAgainBtn:hover {
-    background: #fde047;
-  }
-
-  #playAgainBtn:active {
-    transform: scale(0.96);
-  }
-
-  /* Settings Modal */
-  #settingsModal {
-    position: absolute;
-    inset: 0;
-    background: rgba(0, 0, 0, 0.88);
-    backdrop-filter: blur(6px);
-    z-index: 50;
-    display: none;
-    align-items: center;
-    justify-content: center;
-    padding: 12px;
-  }
-
-  #settingsModal.active {
-    display: flex;
-  }
-
-  .settings-panel {
-    background: #090c12;
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    border-radius: 16px;
-    width: 100%;
-    max-height: 92%;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-  }
-
-  .settings-header {
-    padding: 10px 14px;
-    background: #0e131d;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-
-  .settings-title {
-    font-size: 13px;
-    font-weight: 900;
-    letter-spacing: 0.14em;
-  }
-
-  #closeSettingsBtn {
-    width: 24px;
-    height: 24px;
-    border-radius: 6px;
-    border: none;
-    background: rgba(255, 255, 255, 0.12);
-    color: #ffffff;
-    font-size: 12px;
-    font-weight: 800;
-    cursor: pointer;
-  }
-
-  .settings-body {
-    padding: 11px;
-    overflow-y: auto;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    font-size: 11px;
-  }
-
-  .section-label {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 10px;
-    font-weight: 800;
-    letter-spacing: 0.08em;
-    color: #cbd5e1;
-    margin-bottom: 5px;
-  }
-
-  .count-pill {
-    background: rgba(52, 211, 153, 0.18);
-    color: #34d399;
-    border: 1px solid rgba(52, 211, 153, 0.4);
-    padding: 1px 7px;
-    border-radius: 6px;
-    font-weight: 900;
-  }
-
-  .mode-grid, .speed-grid {
-    display: grid;
-    gap: 5px;
-    background: rgba(0, 0, 0, 0.55);
-    padding: 4px;
-    border-radius: 10px;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-  }
-
-  .mode-grid { grid-template-columns: repeat(2, 1fr); }
-  .speed-grid { grid-template-columns: repeat(3, 1fr); }
-
-  .mode-btn, .speed-btn {
-    padding: 6px 4px;
-    border-radius: 7px;
-    border: none;
-    background: transparent;
-    color: #cbd5e1;
-    font-size: 10px;
-    font-weight: 800;
-    cursor: pointer;
-  }
-
-  .mode-btn.active {
-    background: linear-gradient(90deg, #34d399, #38bdf8);
-    color: #000000;
-  }
-
-  .speed-btn.active {
-    background: #34d399;
-    color: #000000;
-  }
-
-  .preset-grid {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 4px;
-  }
-
-  .preset-btn {
-    padding: 6px 2px;
-    border-radius: 7px;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    background: rgba(255, 255, 255, 0.07);
-    color: #ffffff;
-    font-size: 10px;
-    font-weight: 800;
-    cursor: pointer;
-  }
-
-  .preset-btn.active {
-    background: #34d399;
-    color: #000000;
-    border-color: #34d399;
-  }
-
-  .rec-box {
-    background: rgba(239, 68, 68, 0.08);
-    border: 1px solid rgba(248, 113, 113, 0.28);
-    border-radius: 10px;
-    padding: 8px;
-  }
-
-  .rec-note {
-    font-size: 9.5px;
-    color: #cbd5e1;
-    line-height: 1.4;
-    margin-bottom: 6px;
-  }
-
-  .rec-action-btn {
-    width: 100%;
-    padding: 7px;
-    border-radius: 8px;
-    border: none;
-    background: #ef4444;
-    color: #ffffff;
-    font-size: 10px;
-    font-weight: 900;
-    letter-spacing: 0.06em;
-    cursor: pointer;
-  }
-
-  .custom-box {
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 10px;
-    padding: 8px;
-  }
-
-  .custom-row {
-    display: flex;
-    gap: 5px;
-  }
-
-  #customNameInput {
-    flex: 1;
-    min-width: 0;
-    background: rgba(0, 0, 0, 0.65);
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    border-radius: 7px;
-    padding: 6px 8px;
-    color: #ffffff;
-    font-size: 10px;
-    font-weight: 700;
-    text-transform: uppercase;
-    outline: none;
-  }
-
-  .file-label {
-    background: rgba(255, 255, 255, 0.1);
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    border-radius: 7px;
-    padding: 6px 8px;
-    color: #38bdf8;
-    font-size: 10px;
-    font-weight: 800;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    white-space: nowrap;
-  }
-
-  #addCustomBtn {
-    background: #10b981;
-    border: none;
-    border-radius: 7px;
-    padding: 6px 9px;
-    color: #000000;
-    font-size: 10px;
-    font-weight: 900;
-    cursor: pointer;
-  }
-
-  #customStatus {
-    margin-top: 4px;
-    font-size: 9px;
-    color: #34d399;
-    display: none;
-  }
-
-  .roster-actions {
-    display: flex;
-    gap: 5px;
-  }
-
-  .mini-btn {
-    background: rgba(255, 255, 255, 0.1);
-    border: none;
-    border-radius: 5px;
-    padding: 2px 7px;
-    color: #34d399;
-    font-size: 9px;
-    font-weight: 800;
-    cursor: pointer;
-  }
-
-  .mini-btn.clear { color: #fb7185; }
-
-  #itemsGrid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 5px;
-    max-height: 135px;
-    overflow-y: auto;
-  }
-
-  .item-card {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    padding: 5px 7px;
-    border-radius: 8px;
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    cursor: pointer;
-  }
-
-  .item-card.selected {
-    background: rgba(52, 211, 153, 0.15);
-    border-color: rgba(52, 211, 153, 0.55);
-  }
-
-  .item-card canvas {
-    width: 22px;
-    height: 22px;
-    border-radius: 999px;
-    flex-shrink: 0;
-  }
-
-  .item-card-name {
-    font-size: 10px;
-    font-weight: 800;
-    color: #f8fafc;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    flex: 1;
-  }
-
-  .item-card-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.15);
-  }
-
-  .item-card.selected .item-card-dot {
-    background: #34d399;
-  }
-
-  .settings-footer {
-    padding: 10px 12px;
-    background: #0e131d;
-    border-top: 1px solid rgba(255, 255, 255, 0.1);
-  }
-
-  #applySettingsBtn {
-    width: 100%;
-    background: linear-gradient(90deg, #34d399, #38bdf8);
-    border: none;
-    border-radius: 10px;
-    padding: 9px;
-    color: #000000;
-    font-size: 12px;
-    font-weight: 900;
-    letter-spacing: 0.12em;
-    cursor: pointer;
-  }
-
-  #settingsError {
-    color: #fb7185;
-    font-size: 10px;
-    font-weight: 700;
-    text-align: center;
-    margin-bottom: 6px;
-    display: none;
-  }
-
-  #recToast {
-    position: absolute;
-    bottom: 10px;
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 60;
-    background: rgba(0, 0, 0, 0.94);
-    border: 1px solid rgba(52, 211, 153, 0.5);
-    color: #ecfdf5;
-    font-size: 10px;
-    font-weight: 800;
-    padding: 5px 11px;
-    border-radius: 999px;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.2s ease;
-    white-space: nowrap;
-  }
-
-  #recToast.visible {
-    opacity: 1;
-  }
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Heavy Sub Growl & Bass Drop Generator</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #09090d;
+      color: #f4f4f6;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .card {
+      width: 100%;
+      max-width: 440px;
+      background: #14141d;
+      border: 1px solid #262636;
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 1.25rem;
+    }
+    p {
+      margin: 0 0 20px;
+      color: #a1a1b5;
+      font-size: 0.9rem;
+      line-height: 1.5;
+    }
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    button {
+      border: none;
+      border-radius: 12px;
+      padding: 13px 16px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+    button:active { transform: scale(0.97); }
+    .play-btn {
+      background: #ff2e55;
+      color: #fff;
+    }
+    .dl-btn {
+      background: #232334;
+      color: #fff;
+      border: 1px solid #35354d;
+    }
+    .controls {
+      display: grid;
+      gap: 14px;
+      background: #0e0e15;
+      padding: 16px;
+      border-radius: 12px;
+      border: 1px solid #1f1f2e;
+    }
+    .slider-group label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      color: #d0d0e0;
+      margin-bottom: 6px;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: #ff2e55;
+      cursor: pointer;
+    }
+  </style>
 </head>
 <body>
-<div id="recordingStage">
-  <!-- Top-Right Controls (Excluded from offscreen video export) -->
-  <div id="topControls">
-    <button id="recQuickBtn" class="icon-btn" title="Record Smooth Video File">
-      <span class="rec-dot"></span>
-      <span id="recQuickLabel">REC</span>
-    </button>
-    <button id="soundToggleBtn" class="icon-btn" title="Mute / Unmute Sound">🔊</button>
-    <button id="settingsBtn" class="icon-btn" title="Settings">⚙️</button>
-  </div>
+  <div class="card">
+    <h1>Heavy Bass Growl & Drop</h1>
+    <p>ভিডিওর মতো ভারী লো-এন্ড বেস গ্রোইল ও পাঞ্চি ড্রপ সাউন্ড তৈরি করুন এবং চাইলে WAV ফাইল হিসেবে নামান।</p>
 
-  <!-- Centered HUD & Arena Stack -->
-  <div id="hudStack">
-    <!-- Centered DEATH NIGHT Header Directly Above Roster Strip -->
-    <div id="watermarkHeader">DEATH NIGHT</div>
-    <div id="rosterStrip"></div>
-    <div id="outBannerWrap">
-      <div id="outBanner">BANGLADESH IS OUT!</div>
+    <div class="btn-row">
+      <button class="play-btn" id="playBtn">▶ সাউন্ড বাজান</button>
+      <button class="dl-btn" id="downloadBtn">⬇ WAV ডাউনলোড</button>
     </div>
-    <div id="arenaWrapper">
-      <canvas id="arenaCanvas" width="360" height="360"></canvas>
-    </div>
-    <div id="bottomCounterWrap">
-      <div id="remainingCounter">10 flags left</div>
-    </div>
-  </div>
 
-  <!-- Golden Champion Modal -->
-  <div id="winnerModal">
-    <div class="winner-card">
-      <canvas id="winnerAvatar" width="160" height="160"></canvas>
-      <div id="winnerTitle">BANGLADESH WINS!</div>
-      <div id="restartCountdownText">NEXT MATCH IN 4S</div>
-      <button id="playAgainBtn">PLAY AGAIN</button>
-    </div>
-  </div>
-
-  <!-- Settings Modal -->
-  <div id="settingsModal">
-    <div class="settings-panel">
-      <div class="settings-header">
-        <span class="settings-title">MATCH SETTINGS</span>
-        <button id="closeSettingsBtn">✕</button>
+    <div class="controls">
+      <div class="slider-group">
+        <label><span>Start Pitch (Hz)</span><span id="startFreqVal">135 Hz</span></label>
+        <input type="range" id="startFreq" min="70" max="240" value="135" />
       </div>
-      <div class="settings-body">
-        <div class="rec-box">
-          <div class="section-label"><span>SMOOTH VIDEO FILE RECORDER</span></div>
-          <div class="rec-note">Smooth 9:15 (450×750) export at 30fps with game audio, full duration metadata, and zero UI buttons.</div>
-          <button id="modalRecToggleBtn" class="rec-action-btn">● START / STOP RECORDING</button>
-        </div>
-
-        <div>
-          <div class="section-label"><span>ROSTER MODE</span></div>
-          <div class="mode-grid">
-            <button class="mode-btn active" data-mode="flags">🌍 WORLD FLAGS</button>
-            <button class="mode-btn" data-mode="stars">⚽ WORLD CUP STARS</button>
-          </div>
-        </div>
-
-        <div>
-          <div class="section-label">
-            <span>PLAYER COUNT PRESETS</span>
-            <span id="selectedCountPill" class="count-pill">10</span>
-          </div>
-          <div class="preset-grid">
-            <button class="preset-btn" data-count="2">2</button>
-            <button class="preset-btn" data-count="4">4</button>
-            <button class="preset-btn" data-count="5">5</button>
-            <button class="preset-btn" data-count="8">8</button>
-            <button class="preset-btn active" data-count="10">10</button>
-            <button class="preset-btn" data-count="16">16</button>
-            <button class="preset-btn" data-count="20">20</button>
-            <button class="preset-btn" data-count="99">ALL</button>
-          </div>
-        </div>
-
-        <div>
-          <div class="section-label"><span>BATTLE SPEED</span></div>
-          <div class="speed-grid">
-            <button class="speed-btn active" data-speed="epic">Epic Slow (86)</button>
-            <button class="speed-btn" data-speed="slow">Slow (108)</button>
-            <button class="speed-btn" data-speed="normal">Normal (142)</button>
-          </div>
-        </div>
-
-        <div class="custom-box">
-          <div class="section-label"><span>CUSTOM ENTRY (NAME + IMAGE)</span></div>
-          <div class="custom-row">
-            <input id="customNameInput" type="text" placeholder="CUSTOM NAME" maxlength="13" />
-            <label class="file-label">
-              PHOTO
-              <input id="customPhotoInput" type="file" accept="image/*" hidden />
-            </label>
-            <button id="addCustomBtn">ADD</button>
-          </div>
-          <div id="customStatus"></div>
-        </div>
-
-        <div>
-          <div class="section-label">
-            <span>SELECT PARTICIPANTS (MIN 2)</span>
-            <div class="roster-actions">
-              <button id="selectAllBtn" class="mini-btn">ALL</button>
-              <button id="clearAllBtn" class="mini-btn clear">CLEAR</button>
-            </div>
-          </div>
-          <div id="itemsGrid"></div>
-        </div>
+      <div class="slider-group">
+        <label><span>Sub Drop Pitch (Hz)</span><span id="endFreqVal">34 Hz</span></label>
+        <input type="range" id="endFreq" min="24" max="75" value="34" />
       </div>
-      <div class="settings-footer">
-        <div id="settingsError">Select at least 2 participants to start.</div>
-        <button id="applySettingsBtn">APPLY &amp; RESTART</button>
+      <div class="slider-group">
+        <label><span>Growl / Distortion Drive</span><span id="driveVal">65%</span></label>
+        <input type="range" id="drive" min="10" max="100" value="65" />
+      </div>
+      <div class="slider-group">
+        <label><span>Duration (sec)</span><span id="durVal">1.40s</span></label>
+        <input type="range" id="duration" min="0.5" max="2.5" step="0.05" value="1.40" />
       </div>
     </div>
   </div>
 
-  <div id="recToast"></div>
-</div>
+  <script>
+    const startFreqInput = document.getElementById("startFreq");
+    const endFreqInput = document.getElementById("endFreq");
+    const driveInput = document.getElementById("drive");
+    const durationInput = document.getElementById("duration");
 
-<script>
-(function () {
-  "use strict";
+    const startFreqVal = document.getElementById("startFreqVal");
+    const endFreqVal = document.getElementById("endFreqVal");
+    const driveVal = document.getElementById("driveVal");
+    const durVal = document.getElementById("durVal");
 
-  // =========================================================================
-  // 1. CONTESTANT ROSTERS (24 WORLD FLAGS & 20 WORLD CUP STARS)
-  // =========================================================================
-  const BASE_FLAGS = [
-    { id: "flag_bd", type: "flag", code: "BD", name: "BANGLADESH", neon: "#22c55e" },
-    { id: "flag_ar", type: "flag", code: "AR", name: "ARGENTINA", neon: "#38bdf8" },
-    { id: "flag_br", type: "flag", code: "BR", name: "BRAZIL", neon: "#facc15" },
-    { id: "flag_de", type: "flag", code: "DE", name: "GERMANY", neon: "#fbbf24" },
-    { id: "flag_fr", type: "flag", code: "FR", name: "FRANCE", neon: "#60a5fa" },
-    { id: "flag_jp", type: "flag", code: "JP", name: "JAPAN", neon: "#f472b6" },
-    { id: "flag_es", type: "flag", code: "ES", name: "SPAIN", neon: "#fb7185" },
-    { id: "flag_pt", type: "flag", code: "PT", name: "PORTUGAL", neon: "#f43f5e" },
-    { id: "flag_gb", type: "flag", code: "GB", name: "ENGLAND", neon: "#f8fafc" },
-    { id: "flag_us", type: "flag", code: "US", name: "USA", neon: "#60a5fa" },
-    { id: "flag_it", type: "flag", code: "IT", name: "ITALY", neon: "#34d399" },
-    { id: "flag_nl", type: "flag", code: "NL", name: "NETHERLANDS", neon: "#fb923c" },
-    { id: "flag_kr", type: "flag", code: "KR", name: "SOUTH KOREA", neon: "#93c5fd" },
-    { id: "flag_ma", type: "flag", code: "MA", name: "MOROCCO", neon: "#fb7185" },
-    { id: "flag_hr", type: "flag", code: "HR", name: "CROATIA", neon: "#f87171" },
-    { id: "flag_uy", type: "flag", code: "UY", name: "URUGUAY", neon: "#7dd3fc" },
-    { id: "flag_be", type: "flag", code: "BE", name: "BELGIUM", neon: "#fde047" },
-    { id: "flag_mx", type: "flag", code: "MX", name: "MEXICO", neon: "#34d399" },
-    { id: "flag_ch", type: "flag", code: "CH", name: "SWITZERLAND", neon: "#fda4af" },
-    { id: "flag_tr", type: "flag", code: "TR", name: "TURKEY", neon: "#ef4444" },
-    { id: "flag_sa", type: "flag", code: "SA", name: "SAUDI ARABIA", neon: "#10b981" },
-    { id: "flag_eg", type: "flag", code: "EG", name: "EGYPT", neon: "#fde047" },
-    { id: "flag_au", type: "flag", code: "AU", name: "AUSTRALIA", neon: "#38bdf8" },
-    { id: "flag_ca", type: "flag", code: "CA", name: "CANADA", neon: "#f87171" }
-  ];
-
-  const BASE_STARS = [
-    { id: "star_messi", type: "star", name: "MESSI", number: "10", neon: "#38bdf8", j1: "#75aadb", j2: "#ffffff", stripe: true, skin: "#f1c27d", hair: "#3b2f2f", beard: true, style: "short" },
-    { id: "star_ronaldo", type: "star", name: "RONALDO", number: "7", neon: "#f43f5e", j1: "#dc2626", j2: "#15803d", stripe: false, skin: "#e0ac69", hair: "#1f1b18", beard: false, style: "spiky" },
-    { id: "star_neymar", type: "star", name: "NEYMAR", number: "10", neon: "#facc15", j1: "#facc15", j2: "#16a34a", stripe: false, skin: "#c68642", hair: "#2c221e", beard: true, style: "mohawk" },
-    { id: "star_mbappe", type: "star", name: "MBAPPE", number: "10", neon: "#60a5fa", j1: "#1d4ed8", j2: "#ef4444", stripe: false, skin: "#8d5524", hair: "#111111", beard: false, style: "fade" },
-    { id: "star_haaland", type: "star", name: "HAALAND", number: "9", neon: "#2dd4bf", j1: "#dc2626", j2: "#1d4ed8", stripe: false, skin: "#ffdbac", hair: "#f3e5ab", beard: false, style: "longblonde" },
-    { id: "star_vinicius", type: "star", name: "VINICIUS", number: "7", neon: "#fef08a", j1: "#facc15", j2: "#16a34a", stripe: false, skin: "#6f4e37", hair: "#111111", beard: false, style: "fade" },
-    { id: "star_bellingham", type: "star", name: "BELLINGHAM", number: "10", neon: "#f1f5f9", j1: "#ffffff", j2: "#dc2626", stripe: false, skin: "#a66e38", hair: "#18181b", beard: false, style: "fade" },
-    { id: "star_yamal", type: "star", name: "YAMAL", number: "19", neon: "#f472b6", j1: "#dc2626", j2: "#facc15", stripe: false, skin: "#c68642", hair: "#18181b", beard: false, style: "curly" },
-    { id: "star_salah", type: "star", name: "SALAH", number: "10", neon: "#fb7185", j1: "#dc2626", j2: "#111827", stripe: false, skin: "#c68642", hair: "#1c1917", beard: true, style: "curly" },
-    { id: "star_debruyne", type: "star", name: "DE BRUYNE", number: "7", neon: "#f97316", j1: "#b91c1c", j2: "#facc15", stripe: false, skin: "#ffdbac", hair: "#e6b87d", beard: false, style: "short" },
-    { id: "star_modric", type: "star", name: "MODRIC", number: "10", neon: "#f87171", j1: "#ef4444", j2: "#ffffff", stripe: true, skin: "#f5d0a9", hair: "#d4b483", beard: false, style: "longblonde" },
-    { id: "star_kane", type: "star", name: "KANE", number: "9", neon: "#e2e8f0", j1: "#f8fafc", j2: "#1e3a8a", stripe: false, skin: "#ffdbac", hair: "#b08d57", beard: true, style: "short" },
-    { id: "star_lewandowski", type: "star", name: "LEWANDOWSKI", number: "9", neon: "#fda4af", j1: "#ffffff", j2: "#dc2626", stripe: false, skin: "#f5d0a9", hair: "#3b2f2f", beard: false, style: "spiky" },
-    { id: "star_pedri", type: "star", name: "PEDRI", number: "8", neon: "#fbbf24", j1: "#dc2626", j2: "#facc15", stripe: false, skin: "#f1c27d", hair: "#27272a", beard: false, style: "short" },
-    { id: "star_alvarez", type: "star", name: "ALVAREZ", number: "9", neon: "#7dd3fc", j1: "#75aadb", j2: "#ffffff", stripe: true, skin: "#f1c27d", hair: "#3b2f2f", beard: false, style: "short" },
-    { id: "star_lautaro", type: "star", name: "LAUTARO", number: "22", neon: "#22d3ee", j1: "#75aadb", j2: "#ffffff", stripe: true, skin: "#e0ac69", hair: "#18181b", beard: false, style: "fade" },
-    { id: "star_valverde", type: "star", name: "VALVERDE", number: "15", neon: "#38bdf8", j1: "#38bdf8", j2: "#111827", stripe: false, skin: "#f1c27d", hair: "#3b2f2f", beard: false, style: "short" },
-    { id: "star_son", type: "star", name: "SON", number: "7", neon: "#fb7185", j1: "#e11d48", j2: "#111827", stripe: false, skin: "#f1c27d", hair: "#18181b", beard: false, style: "short" },
-    { id: "star_rodri", type: "star", name: "RODRI", number: "16", neon: "#facc15", j1: "#dc2626", j2: "#facc15", stripe: false, skin: "#f5d0a9", hair: "#3b2f2f", beard: false, style: "short" },
-    { id: "star_martinez", type: "star", name: "MARTINEZ", number: "23", neon: "#4ade80", j1: "#16a34a", j2: "#111827", stripe: false, skin: "#e0ac69", hair: "#1c1917", beard: true, style: "fade" }
-  ];
-
-  const flagPool = BASE_FLAGS.map(f => Object.assign({}, f));
-  const starPool = BASE_STARS.map(s => Object.assign({}, s));
-
-  // =========================================================================
-  // 2. BOOSTED WEB AUDIO SYNTHESIZER (DYNAMIC COMPRESSOR + STREAM ROUTING)
-  // =========================================================================
-  class BoostedAudioEngine {
-    constructor() {
-      this.ctx = null;
-      this.compressor = null;
-      this.masterGain = null;
-      this.streamDest = null;
-      this.muted = false;
-      this.noteCursor = 0;
-      this.lastBounceTime = 0;
-      this.lastCutTime = 0;
-      this.scale = [392.00, 440.00, 523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 1174.66, 1318.51];
+    function updateLabels() {
+      startFreqVal.textContent = `${startFreqInput.value} Hz`;
+      endFreqVal.textContent = `${endFreqInput.value} Hz`;
+      driveVal.textContent = `${driveInput.value}%`;
+      durVal.textContent = `${Number(durationInput.value).toFixed(2)}s`;
     }
 
-    unlock() {
-      try {
-        if (!this.ctx) {
-          const AC = window.AudioContext || window.webkitAudioContext;
-          if (!AC) return;
-          this.ctx = new AC();
-          this.compressor = this.ctx.createDynamicsCompressor();
-          this.compressor.threshold.setValueAtTime(-14, this.ctx.currentTime);
-          this.compressor.knee.setValueAtTime(12, this.ctx.currentTime);
-          this.compressor.ratio.setValueAtTime(4, this.ctx.currentTime);
-          this.compressor.attack.setValueAtTime(0.002, this.ctx.currentTime);
-          this.compressor.release.setValueAtTime(0.16, this.ctx.currentTime);
-
-          this.masterGain = this.ctx.createGain();
-          this.masterGain.gain.setValueAtTime(this.muted ? 0 : 0.92, this.ctx.currentTime);
-
-          this.compressor.connect(this.masterGain);
-          this.masterGain.connect(this.ctx.destination);
-
-          if (this.ctx.createMediaStreamDestination) {
-            this.streamDest = this.ctx.createMediaStreamDestination();
-            this.compressor.connect(this.streamDest);
-          }
-        }
-        if (this.ctx && this.ctx.state === "suspended") {
-          this.ctx.resume();
-        }
-      } catch (e) {}
-    }
-
-    setMuted(m) {
-      this.muted = m;
-      if (this.ctx && this.masterGain) {
-        this.masterGain.gain.setValueAtTime(this.muted ? 0 : 0.92, this.ctx.currentTime);
-      }
-    }
-
-    getOutputNode() {
-      return this.compressor || (this.ctx && this.ctx.destination);
-    }
-
-    playBounceDrop(stepShift = 0, isBallCollision = false) {
-      if (this.muted || !this.ctx || this.ctx.state !== "running") return;
-      const now = this.ctx.currentTime;
-      if (now - this.lastBounceTime < 0.025) return;
-      this.lastBounceTime = now;
-      try {
-        const dest = this.getOutputNode();
-        const freq = this.scale[(this.noteCursor + stepShift) % this.scale.length];
-        this.noteCursor = (this.noteCursor + 1) % this.scale.length;
-
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(freq * 1.3, now);
-        osc.frequency.exponentialRampToValueAtTime(freq * 0.96, now + 0.05);
-        osc.frequency.exponentialRampToValueAtTime(freq, now + 0.14);
-
-        gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.linearRampToValueAtTime(isBallCollision ? 0.28 : 0.34, now + 0.005);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.21);
-
-        osc.connect(gain);
-        gain.connect(dest);
-        osc.start(now);
-        osc.stop(now + 0.23);
-
-        const mOsc = this.ctx.createOscillator();
-        const mGain = this.ctx.createGain();
-        mOsc.type = "triangle";
-        mOsc.frequency.setValueAtTime(freq * (isBallCollision ? 1.5 : 1), now);
-        mGain.gain.setValueAtTime(0.0001, now);
-        mGain.gain.linearRampToValueAtTime(0.17, now + 0.006);
-        mGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
-        mOsc.connect(mGain);
-        mGain.connect(dest);
-        mOsc.start(now);
-        mOsc.stop(now + 0.2);
-      } catch (e) {}
-    }
-
-    playTetherClink() {
-      if (this.muted || !this.ctx || this.ctx.state !== "running") return;
-      const now = this.ctx.currentTime;
-      if (now - this.lastCutTime < 0.015) return;
-      this.lastCutTime = now;
-      try {
-        const dest = this.getOutputNode();
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(2720, now);
-        osc.frequency.exponentialRampToValueAtTime(2010, now + 0.085);
-        gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.linearRampToValueAtTime(0.3, now + 0.002);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.1);
-        osc.connect(gain);
-        gain.connect(dest);
-        osc.start(now);
-        osc.stop(now + 0.11);
-      } catch (e) {}
-    }
-
-    playEliminationBurst() {
-      if (this.muted || !this.ctx || this.ctx.state !== "running") return;
-      const now = this.ctx.currentTime;
-      try {
-        const dest = this.getOutputNode();
-        [65.41, 98.00].forEach(f => {
-          const lOsc = this.ctx.createOscillator();
-          const lGain = this.ctx.createGain();
-          lOsc.type = "triangle";
-          lOsc.frequency.setValueAtTime(f * 1.4, now);
-          lOsc.frequency.exponentialRampToValueAtTime(f, now + 0.22);
-          lGain.gain.setValueAtTime(0.0001, now);
-          lGain.gain.linearRampToValueAtTime(0.34, now + 0.006);
-          lGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.26);
-          lOsc.connect(lGain);
-          lGain.connect(dest);
-          lOsc.start(now);
-          lOsc.stop(now + 0.28);
-        });
-        [587.33, 783.99, 987.77, 1174.66, 1567.98].forEach((freq, idx) => {
-          const t = now + idx * 0.036;
-          const osc = this.ctx.createOscillator();
-          const gain = this.ctx.createGain();
-          osc.type = idx % 2 === 0 ? "sine" : "triangle";
-          osc.frequency.setValueAtTime(freq, t);
-          gain.gain.setValueAtTime(0.0001, t);
-          gain.gain.linearRampToValueAtTime(0.26, t + 0.004);
-          gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
-          osc.connect(gain);
-          gain.connect(dest);
-          osc.start(t);
-          osc.stop(t + 0.24);
-        });
-      } catch (e) {}
-    }
-
-    playChampionFanfare() {
-      if (this.muted || !this.ctx || this.ctx.state !== "running") return;
-      const now = this.ctx.currentTime;
-      try {
-        const dest = this.getOutputNode();
-        [
-          { f: 523.25, d: 0.00, dur: 0.22 },
-          { f: 659.25, d: 0.08, dur: 0.22 },
-          { f: 783.99, d: 0.16, dur: 0.26 },
-          { f: 1046.50, d: 0.25, dur: 0.55 },
-          { f: 1318.51, d: 0.34, dur: 0.62 }
-        ].forEach(item => {
-          const t = now + item.d;
-          const osc = this.ctx.createOscillator();
-          const gain = this.ctx.createGain();
-          osc.type = "triangle";
-          osc.frequency.setValueAtTime(item.f, t);
-          gain.gain.setValueAtTime(0.0001, t);
-          gain.gain.linearRampToValueAtTime(0.34, t + 0.01);
-          gain.gain.exponentialRampToValueAtTime(0.0001, t + item.dur);
-          osc.connect(gain);
-          gain.connect(dest);
-          osc.start(t);
-          osc.stop(t + item.dur + 0.03);
-        });
-      } catch (e) {}
-    }
-  }
-
-  const audio = new BoostedAudioEngine();
-  const avatarCache = new Map();
-
-  // =========================================================================
-  // 3. PROCEDURAL VECTOR FLAGS, STAR PORTRAITS & CACHED BLACK ARENA
-  // =========================================================================
-  function drawStarShape(c, cx, cy, spikes, outerR, innerR, color, rotOffset = -Math.PI / 2) {
-    c.save();
-    c.fillStyle = color;
-    c.beginPath();
-    for (let i = 0; i < spikes * 2; i++) {
-      const r = i % 2 === 0 ? outerR : innerR;
-      const a = rotOffset + (i * Math.PI) / spikes;
-      const x = cx + Math.cos(a) * r;
-      const y = cy + Math.sin(a) * r;
-      if (i === 0) c.moveTo(x, y);
-      else c.lineTo(x, y);
-    }
-    c.closePath();
-    c.fill();
-    c.restore();
-  }
-
-  function renderFlagEmblem(c, code, size) {
-    const r = size / 2;
-    const h3 = size / 3;
-    const w3 = size / 3;
-    switch (code) {
-      case "BD":
-        c.fillStyle = "#006a4e"; c.fillRect(0, 0, size, size);
-        c.fillStyle = "#f42a41"; c.beginPath(); c.arc(r * 0.92, r, r * 0.44, 0, Math.PI * 2); c.fill();
-        break;
-      case "AR":
-        c.fillStyle = "#74acdf"; c.fillRect(0, 0, size, h3); c.fillRect(0, h3 * 2, size, h3);
-        c.fillStyle = "#ffffff"; c.fillRect(0, h3, size, h3);
-        c.fillStyle = "#f6b40e"; c.beginPath(); c.arc(r, r, r * 0.21, 0, Math.PI * 2); c.fill();
-        break;
-      case "BR":
-        c.fillStyle = "#009c3b"; c.fillRect(0, 0, size, size);
-        c.fillStyle = "#ffdf00"; c.beginPath(); c.moveTo(r, size * 0.14); c.lineTo(size * 0.88, r); c.lineTo(r, size * 0.86); c.lineTo(size * 0.12, r); c.closePath(); c.fill();
-        c.fillStyle = "#002776"; c.beginPath(); c.arc(r, r, r * 0.34, 0, Math.PI * 2); c.fill();
-        break;
-      case "DE":
-        c.fillStyle = "#111111"; c.fillRect(0, 0, size, h3);
-        c.fillStyle = "#dd0000"; c.fillRect(0, h3, size, h3);
-        c.fillStyle = "#ffce00"; c.fillRect(0, h3 * 2, size, h3);
-        break;
-      case "FR":
-        c.fillStyle = "#002395"; c.fillRect(0, 0, w3, size);
-        c.fillStyle = "#ffffff"; c.fillRect(w3, 0, w3, size);
-        c.fillStyle = "#ed2939"; c.fillRect(w3 * 2, 0, w3, size);
-        break;
-      case "JP":
-        c.fillStyle = "#ffffff"; c.fillRect(0, 0, size, size);
-        c.fillStyle = "#bc002d"; c.beginPath(); c.arc(r, r, r * 0.42, 0, Math.PI * 2); c.fill();
-        break;
-      case "ES":
-        c.fillStyle = "#aa151b"; c.fillRect(0, 0, size, size * 0.26); c.fillRect(0, size * 0.74, size, size * 0.26);
-        c.fillStyle = "#f1bf00"; c.fillRect(0, size * 0.26, size, size * 0.48);
-        break;
-      case "PT":
-        c.fillStyle = "#006600"; c.fillRect(0, 0, size * 0.4, size);
-        c.fillStyle = "#ff0000"; c.fillRect(size * 0.4, 0, size * 0.6, size);
-        c.fillStyle = "#ffcc00"; c.beginPath(); c.arc(size * 0.4, r, r * 0.22, 0, Math.PI * 2); c.fill();
-        break;
-      case "GB":
-        c.fillStyle = "#012169"; c.fillRect(0, 0, size, size);
-        c.fillStyle = "#ffffff"; c.fillRect(r - size * 0.14, 0, size * 0.28, size); c.fillRect(0, r - size * 0.14, size, size * 0.28);
-        c.fillStyle = "#c8102e"; c.fillRect(r - size * 0.08, 0, size * 0.16, size); c.fillRect(0, r - size * 0.08, size, size * 0.16);
-        break;
-      case "US":
-        for (let i = 0; i < 11; i++) {
-          c.fillStyle = i % 2 === 0 ? "#b22234" : "#ffffff";
-          c.fillRect(0, (size / 11) * i, size, size / 11 + 1);
-        }
-        c.fillStyle = "#3c3b6e"; c.fillRect(0, 0, size * 0.52, size * 0.55);
-        break;
-      case "IT":
-        c.fillStyle = "#009246"; c.fillRect(0, 0, w3, size);
-        c.fillStyle = "#ffffff"; c.fillRect(w3, 0, w3, size);
-        c.fillStyle = "#ce2b37"; c.fillRect(w3 * 2, 0, w3, size);
-        break;
-      case "NL":
-        c.fillStyle = "#ae1c28"; c.fillRect(0, 0, size, h3);
-        c.fillStyle = "#ffffff"; c.fillRect(0, h3, size, h3);
-        c.fillStyle = "#21468b"; c.fillRect(0, h3 * 2, size, h3);
-        break;
-      case "KR":
-        c.fillStyle = "#ffffff"; c.fillRect(0, 0, size, size);
-        c.fillStyle = "#cd2e3a"; c.beginPath(); c.arc(r, r, r * 0.36, Math.PI, Math.PI * 2); c.fill();
-        c.fillStyle = "#0047a0"; c.beginPath(); c.arc(r, r, r * 0.36, 0, Math.PI); c.fill();
-        break;
-      case "MA":
-        c.fillStyle = "#c1272d"; c.fillRect(0, 0, size, size);
-        c.strokeStyle = "#006233"; c.lineWidth = size * 0.04; c.strokeRect(r * 0.65, r * 0.65, r * 0.7, r * 0.7);
-        break;
-      case "HR":
-        c.fillStyle = "#ff0000"; c.fillRect(0, 0, size, h3);
-        c.fillStyle = "#ffffff"; c.fillRect(0, h3, size, h3);
-        c.fillStyle = "#171796"; c.fillRect(0, h3 * 2, size, h3);
-        break;
-      case "UY":
-        for (let i = 0; i < 7; i++) {
-          c.fillStyle = i % 2 === 0 ? "#ffffff" : "#0038a8";
-          c.fillRect(0, (size / 7) * i, size, size / 7 + 1);
-        }
-        c.fillStyle = "#fcd116"; c.beginPath(); c.arc(r * 0.5, r * 0.5, r * 0.26, 0, Math.PI * 2); c.fill();
-        break;
-      case "BE":
-        c.fillStyle = "#111111"; c.fillRect(0, 0, w3, size);
-        c.fillStyle = "#fae042"; c.fillRect(w3, 0, w3, size);
-        c.fillStyle = "#ed2939"; c.fillRect(w3 * 2, 0, w3, size);
-        break;
-      case "MX":
-        c.fillStyle = "#006847"; c.fillRect(0, 0, w3, size);
-        c.fillStyle = "#ffffff"; c.fillRect(w3, 0, w3, size);
-        c.fillStyle = "#ce1126"; c.fillRect(w3 * 2, 0, w3, size);
-        break;
-      case "CH":
-        c.fillStyle = "#da291c"; c.fillRect(0, 0, size, size);
-        c.fillStyle = "#ffffff"; c.fillRect(r - size * 0.09, size * 0.24, size * 0.18, size * 0.52); c.fillRect(size * 0.24, r - size * 0.09, size * 0.52, size * 0.18);
-        break;
-      case "TR":
-        c.fillStyle = "#e30a17"; c.fillRect(0, 0, size, size);
-        c.fillStyle = "#ffffff"; c.beginPath(); c.arc(size * 0.42, r, r * 0.32, 0, Math.PI * 2); c.fill();
-        c.fillStyle = "#e30a17"; c.beginPath(); c.arc(size * 0.49, r, r * 0.25, 0, Math.PI * 2); c.fill();
-        drawStarShape(c, size * 0.66, r, 5, r * 0.15, r * 0.06, "#ffffff");
-        break;
-      case "SA":
-        c.fillStyle = "#006c35"; c.fillRect(0, 0, size, size);
-        c.fillStyle = "#ffffff"; c.fillRect(size * 0.24, r * 0.85, size * 0.52, size * 0.1);
-        break;
-      case "EG":
-        c.fillStyle = "#ce1126"; c.fillRect(0, 0, size, h3);
-        c.fillStyle = "#ffffff"; c.fillRect(0, h3, size, h3);
-        c.fillStyle = "#111111"; c.fillRect(0, h3 * 2, size, h3);
-        break;
-      case "AU":
-        c.fillStyle = "#00008b"; c.fillRect(0, 0, size, size);
-        drawStarShape(c, size * 0.72, size * 0.5, 6, r * 0.18, r * 0.08, "#ffffff");
-        break;
-      case "CA":
-        c.fillStyle = "#ff0000"; c.fillRect(0, 0, size * 0.26, size); c.fillRect(size * 0.74, 0, size * 0.26, size);
-        c.fillStyle = "#ffffff"; c.fillRect(size * 0.26, 0, size * 0.48, size);
-        drawStarShape(c, r, r, 7, r * 0.28, r * 0.13, "#ff0000");
-        break;
-      default:
-        c.fillStyle = "#1e293b"; c.fillRect(0, 0, size, size);
-    }
-  }
-
-  function renderStarPortrait(c, item, size) {
-    const r = size / 2;
-    const bg = c.createRadialGradient(r, r * 0.65, r * 0.08, r, r, r);
-    bg.addColorStop(0, "#1e293b");
-    bg.addColorStop(1, "#090d16");
-    c.fillStyle = bg;
-    c.fillRect(0, 0, size, size);
-
-    // Jersey shoulders
-    c.fillStyle = item.j1;
-    c.beginPath();
-    c.ellipse(r, size * 0.94, r * 0.72, r * 0.44, 0, Math.PI, Math.PI * 2);
-    c.fill();
-
-    if (item.stripe) {
-      c.fillStyle = item.j2;
-      c.fillRect(r - r * 0.34, size * 0.62, r * 0.18, size * 0.38);
-      c.fillRect(r + r * 0.16, size * 0.62, r * 0.18, size * 0.38);
-    } else {
-      c.strokeStyle = item.j2;
-      c.lineWidth = size * 0.03;
-      c.beginPath();
-      c.arc(r, size * 0.64, r * 0.18, 0.15 * Math.PI, 0.85 * Math.PI);
-      c.stroke();
-    }
-
-    // Neck & Face
-    c.fillStyle = item.skin;
-    c.fillRect(r - r * 0.12, size * 0.54, r * 0.24, size * 0.14);
-    c.beginPath();
-    c.ellipse(r, size * 0.37, r * 0.28, r * 0.33, 0, 0, Math.PI * 2);
-    c.fill();
-
-    // Eyes
-    c.fillStyle = "#111827";
-    c.beginPath();
-    c.arc(r - r * 0.1, size * 0.35, size * 0.024, 0, Math.PI * 2);
-    c.arc(r + r * 0.1, size * 0.35, size * 0.024, 0, Math.PI * 2);
-    c.fill();
-
-    // Beard if applicable
-    if (item.beard) {
-      c.fillStyle = item.hair;
-      c.globalAlpha = 0.72;
-      c.beginPath();
-      c.arc(r, size * 0.41, r * 0.24, 0.12 * Math.PI, 0.88 * Math.PI);
-      c.fill();
-      c.globalAlpha = 1;
-    }
-
-    // Hairstyles
-    c.fillStyle = item.hair;
-    if (item.style === "longblonde") {
-      c.beginPath();
-      c.arc(r, size * 0.3, r * 0.31, Math.PI * 0.88, Math.PI * 2.12);
-      c.fill();
-      c.fillRect(r - r * 0.31, size * 0.28, r * 0.09, size * 0.26);
-      c.fillRect(r + r * 0.22, size * 0.28, r * 0.09, size * 0.26);
-    } else if (item.style === "mohawk" || item.style === "spiky") {
-      c.beginPath();
-      c.arc(r, size * 0.27, r * 0.28, Math.PI, Math.PI * 2);
-      c.fill();
-      drawStarShape(c, r, size * 0.17, 4, r * 0.14, r * 0.07, item.hair);
-    } else if (item.style === "curly") {
-      for (let a = Math.PI; a <= Math.PI * 2; a += Math.PI / 6) {
-        c.beginPath();
-        c.arc(r + Math.cos(a) * r * 0.24, size * 0.28 + Math.sin(a) * r * 0.14, r * 0.09, 0, Math.PI * 2);
-        c.fill();
-      }
-    } else {
-      c.beginPath();
-      c.arc(r, size * 0.28, r * 0.28, Math.PI, Math.PI * 2);
-      c.fill();
-    }
-
-    // Jersey Number Badge
-    c.fillStyle = "rgba(0, 0, 0, 0.72)";
-    c.beginPath();
-    c.arc(r + r * 0.44, size * 0.72, r * 0.17, 0, Math.PI * 2);
-    c.fill();
-    c.fillStyle = "#ffffff";
-    c.font = `900 ${Math.round(size * 0.11)}px sans-serif`;
-    c.textAlign = "center";
-    c.textBaseline = "middle";
-    c.fillText(item.number, r + r * 0.44, size * 0.725);
-  }
-
-  function renderIllustratedFallbackBadge(c, item, size) {
-    const r = size / 2;
-    const grad = c.createRadialGradient(r * 0.7, r * 0.65, r * 0.08, r, r, r);
-    grad.addColorStop(0, item.neon || "#34d399");
-    grad.addColorStop(1, "#0f172a");
-    c.fillStyle = grad;
-    c.fillRect(0, 0, size, size);
-    const initials = (item.name || "DN").split(/\s+/).filter(Boolean).map(p => p[0]).join("").slice(0, 2).toUpperCase();
-    c.fillStyle = "#ffffff";
-    c.font = `900 ${Math.round(size * 0.34)}px sans-serif`;
-    c.textAlign = "center";
-    c.textBaseline = "middle";
-    c.fillText(initials, r, r + size * 0.02);
-  }
-
-  function getEntityCanvas(item, size = 128) {
-    const key = item.id + "_" + size;
-    if (avatarCache.has(key)) return avatarCache.get(key);
-    const off = document.createElement("canvas");
-    off.width = size;
-    off.height = size;
-    const c = off.getContext("2d");
-    const r = size / 2;
-    c.save();
-    c.beginPath();
-    c.arc(r, r, r, 0, Math.PI * 2);
-    c.clip();
-    if (item.customImg) {
-      const img = item.customImg;
-      const scale = Math.max(size / img.width, size / img.height);
-      const dw = img.width * scale;
-      const dh = img.height * scale;
-      c.drawImage(img, (size - dw) / 2, (size - dh) / 2, dw, dh);
-    } else if (item.isCustomFallback) {
-      renderIllustratedFallbackBadge(c, item, size);
-    } else if (item.type === "flag") {
-      renderFlagEmblem(c, item.code, size);
-    } else {
-      renderStarPortrait(c, item, size);
-    }
-    c.restore();
-    avatarCache.set(key, off);
-    return off;
-  }
-
-  let pitchCache = null;
-  let pitchCacheR = 0;
-  function getFootballPitchCanvas(radius) {
-    const r = Math.max(80, Math.round(radius));
-    if (pitchCache && pitchCacheR === r) return pitchCache;
-    const size = r * 2;
-    const off = document.createElement("canvas");
-    off.width = size;
-    off.height = size;
-    const p = off.getContext("2d");
-    p.save();
-    p.beginPath();
-    p.arc(r, r, r, 0, Math.PI * 2);
-    p.clip();
-
-    p.fillStyle = "#000000";
-    p.fillRect(0, 0, size, size);
-    p.restore();
-
-    pitchCache = off;
-    pitchCacheR = r;
-    return off;
-  }
-
-  // =========================================================================
-  // 4. GAME STATE & ARENA PHYSICS (120HZ FIXED SUBSTEPPING)
-  // =========================================================================
-  const SPEED_MAP = { epic: 86, slow: 108, normal: 142 };
-  const state = {
-    mode: "flags",
-    speedPreset: "epic",
-    baseSpeed: SPEED_MAP.epic,
-    selectedFlagIds: ["flag_bd", "flag_ar", "flag_br", "flag_de", "flag_fr", "flag_jp", "flag_es", "flag_pt", "flag_gb", "flag_us"],
-    selectedStarIds: ["star_messi", "star_ronaldo", "star_neymar", "star_mbappe", "star_haaland", "star_vinicius", "star_bellingham", "star_yamal", "star_salah", "star_debruyne"],
-    maxTethers: 28
-  };
-
-  const world = {
-    cx: 180,
-    cy: 180,
-    ringR: 166,
-    ballR: 14.5,
-    balls: [],
-    particles: [],
-    shockwaves: [],
-    shake: 0,
-    paused: false,
-    champion: null,
-    restartTimer: null,
-    restartSeconds: 4,
-    bannerTimer: null
-  };
-
-  const canvas = document.getElementById("arenaCanvas");
-  const ctx = canvas.getContext("2d");
-  const rosterStrip = document.getElementById("rosterStrip");
-  const remainingCounter = document.getElementById("remainingCounter");
-  const outBanner = document.getElementById("outBanner");
-
-  function activePool() { return state.mode === "flags" ? flagPool : starPool; }
-  function activeSelectedIds() { return state.mode === "flags" ? state.selectedFlagIds : state.selectedStarIds; }
-  function setActiveSelectedIds(ids) {
-    if (state.mode === "flags") state.selectedFlagIds = ids;
-    else state.selectedStarIds = ids;
-  }
-
-  function pointToSegmentDist(px, py, x1, y1, x2, y2) {
-    const dx = x2 - x1, dy = y2 - y1;
-    const lenSq = dx * dx + dy * dy;
-    if (lenSq === 0) return Math.hypot(px - x1, py - y1);
-    let t = ((px - x1) * dx + (py - y1) * dy) / lenSq;
-    if (t < 0) t = 0; else if (t > 1) t = 1;
-    return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
-  }
-
-  function segmentsCross(ax, ay, bx, by, cx, cy, dx, dy) {
-    const orient = (p1x, p1y, p2x, p2y, p3x, p3y) =>
-      (p3y - p1y) * (p2x - p1x) > (p2y - p1y) * (p3x - p1x);
-    return (
-      orient(ax, ay, cx, cy, dx, dy) !== orient(bx, by, cx, cy, dx, dy) &&
-      orient(ax, ay, bx, by, cx, cy) !== orient(ax, ay, bx, by, dx, dy)
-    );
-  }
-
-  function deflectBall(ball, maxDeflectRad) {
-    const angle = Math.atan2(ball.vy, ball.vx) + (Math.random() * 2 - 1) * maxDeflectRad;
-    const speed = state.baseSpeed * ball.speedMult;
-    ball.vx = Math.cos(angle) * speed;
-    ball.vy = Math.sin(angle) * speed;
-  }
-
-  function handleResize() {
-    const wrap = document.getElementById("arenaWrapper");
-    const rect = wrap.getBoundingClientRect();
-    const w = Math.max(240, Math.floor(rect.width || 360));
-    const h = Math.max(240, Math.floor(rect.height || 360));
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-
-    canvas.width = w * dpr;
-    canvas.height = h * dpr;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-    const prevCx = world.cx, prevCy = world.cy, prevR = world.ringR;
-    world.cx = w / 2;
-    world.cy = h / 2;
-    world.ringR = Math.min(w, h) * 0.466;
-    world.ballR = Math.max(12.5, Math.min(15.5, Math.round(world.ringR * 0.088)));
-
-    if (prevR > 0 && world.balls.length > 0) {
-      const ratio = world.ringR / prevR;
-      world.balls.forEach(b => {
-        b.x = world.cx + (b.x - prevCx) * ratio;
-        b.y = world.cy + (b.y - prevCy) * ratio;
-        b.prevX = b.x;
-        b.prevY = b.y;
-        b.r = world.ballR;
-        b.tethers.forEach(t => {
-          t.wx = world.cx + Math.cos(t.angle) * world.ringR;
-          t.wy = world.cy + Math.sin(t.angle) * world.ringR;
-        });
-      });
-    }
-  }
-
-  function syncRosterStrip() {
-    rosterStrip.innerHTML = "";
-    world.balls.forEach(b => {
-      const card = document.createElement("div");
-      card.className = "roster-card" + (b.alive ? "" : " eliminated");
-      const ring = document.createElement("div");
-      ring.className = "roster-avatar-ring";
-      ring.style.border = b.alive ? `1.5px solid ${b.entity.neon}` : "1px solid rgba(255,255,255,0.14)";
-      const iconCanvas = document.createElement("canvas");
-      iconCanvas.width = 64;
-      iconCanvas.height = 64;
-      iconCanvas.getContext("2d").drawImage(getEntityCanvas(b.entity, 64), 0, 0);
-      ring.appendChild(iconCanvas);
-      const label = document.createElement("div");
-      label.className = "roster-label";
-      label.textContent = b.entity.name;
-      card.appendChild(ring);
-      card.appendChild(label);
-      rosterStrip.appendChild(card);
+    [startFreqInput, endFreqInput, driveInput, durationInput].forEach((el) => {
+      el.addEventListener("input", updateLabels);
     });
-  }
+    updateLabels();
 
-  function syncRemainingCounter() {
-    const aliveCount = world.balls.filter(b => b.alive).length;
-    if (aliveCount === 1 && world.champion) {
-      remainingCounter.textContent = `1 champion left • ${world.champion.entity.name} wins!`;
-      return;
-    }
-    const unit = state.mode === "flags"
-      ? (aliveCount === 1 ? "flag" : "flags")
-      : (aliveCount === 1 ? "star" : "stars");
-    remainingCounter.textContent = `${aliveCount} ${unit} left`;
-  }
-
-  function triggerOutBanner(name) {
-    if (world.bannerTimer) clearTimeout(world.bannerTimer);
-    outBanner.classList.remove("visible");
-    void outBanner.offsetWidth;
-    outBanner.textContent = `${name} IS OUT!`;
-    outBanner.classList.add("visible");
-    world.bannerTimer = setTimeout(() => outBanner.classList.remove("visible"), 2300);
-  }
-
-  function stopRestartCountdown() {
-    if (world.restartTimer) {
-      clearInterval(world.restartTimer);
-      world.restartTimer = null;
-    }
-  }
-
-  function startNewMatch() {
-    stopRestartCountdown();
-    if (world.bannerTimer) clearTimeout(world.bannerTimer);
-    outBanner.classList.remove("visible");
-    document.getElementById("winnerModal").classList.remove("active");
-
-    world.champion = null;
-    world.particles = [];
-    world.shockwaves = [];
-    world.shake = 0;
-
-    const pool = activePool();
-    let entries = activeSelectedIds().map(id => pool.find(item => item.id === id)).filter(Boolean);
-    if (entries.length < 2) {
-      entries = pool.slice(0, 10);
-      setActiveSelectedIds(entries.map(e => e.id));
-    }
-
-    const total = entries.length;
-    const maxRadiusFromCenter = Math.max(24, world.ringR - world.ballR - 14);
-    const placedCoords = [];
-
-    world.balls = entries.map((entity, idx) => {
-      let sx = world.cx, sy = world.cy;
-      for (let attempt = 0; attempt < 55; attempt++) {
-        const sectorAngle = ((Math.PI * 2) / total) * idx + (Math.random() - 0.5) * 0.95;
-        const dist = Math.min(maxRadiusFromCenter, world.ringR * (0.15 + Math.random() * 0.5));
-        const candX = world.cx + Math.cos(sectorAngle) * dist;
-        const candY = world.cy + Math.sin(sectorAngle) * dist;
-        const tooClose = placedCoords.some(p => Math.hypot(candX - p.x, candY - p.y) < world.ballR * 2.15);
-        sx = candX; sy = candY;
-        if (!tooClose) break;
+    // Waveshaper curve for gritty bass growl
+    function makeDistortionCurve(amount) {
+      const k = amount * 4.5;
+      const nSamples = 44100;
+      const curve = new Float32Array(nSamples);
+      const deg = Math.PI / 180;
+      for (let i = 0; i < nSamples; ++i) {
+        const x = (i * 2) / nSamples - 1;
+        curve[i] = ((3 + k) * x * 20 * deg) / (Math.PI + k * Math.abs(x));
       }
-      placedCoords.push({ x: sx, y: sy });
+      return curve;
+    }
 
-      const launchAngle = Math.random() * Math.PI * 2;
-      const speedMult = 0.88 + Math.random() * 0.26;
-      const speed = state.baseSpeed * speedMult;
+    // Build audio graph on any AudioContext or OfflineAudioContext
+    function buildGrowlSound(ctx, params) {
+      const { startFreq, endFreq, drive, duration } = params;
+      const now = ctx.currentTime;
 
+      // 1. Main low oscillator (sawtooth for harmonic grit + sub punch)
+      const osc1 = ctx.createOscillator();
+      osc1.type = "sawtooth";
+      osc1.frequency.setValueAtTime(startFreq, now);
+      osc1.frequency.exponentialRampToValueAtTime(endFreq, now + duration * 0.45);
+      osc1.frequency.linearRampToValueAtTime(Math.max(22, endFreq * 0.85), now + duration);
+
+      // 2. Detuned second oscillator for thickness / growl texture
+      const osc2 = ctx.createOscillator();
+      osc2.type = "triangle";
+      osc2.frequency.setValueAtTime(startFreq * 1.5, now);
+      osc2.frequency.exponentialRampToValueAtTime(endFreq * 1.01, now + duration * 0.5);
+
+      // 3. LFO modulating filter cutoff to create a "wobble / growl" pulse
+      const lfo = ctx.createOscillator();
+      lfo.type = "sine";
+      lfo.frequency.setValueAtTime(11, now);
+      lfo.frequency.linearRampToValueAtTime(6.5, now + duration);
+
+      const lfoGain = ctx.createGain();
+      lfoGain.gain.setValueAtTime(220, now);
+
+      // 4. Lowpass filter shaping the growl
+      const filter = ctx.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.Q.setValueAtTime(6.5, now);
+      filter.frequency.setValueAtTime(950, now);
+      filter.frequency.exponentialRampToValueAtTime(150, now + duration * 0.7);
+      filter.frequency.linearRampToValueAtTime(110, now + duration);
+
+      lfo.connect(lfoGain);
+      lfoGain.connect(filter.frequency);
+
+      // 5. Distortion / saturation stage
+      const shaper = ctx.createWaveShaper();
+      shaper.curve = makeDistortionCurve(drive);
+      shaper.oversample = "4x";
+
+      // 6. Master gain envelope (punchy attack + clean release)
+      const masterGain = ctx.createGain();
+      masterGain.gain.setValueAtTime(0.001, now);
+      masterGain.gain.linearRampToValueAtTime(0.85, now + 0.02);
+      masterGain.gain.setValueAtTime(0.75, now + duration * 0.65);
+      masterGain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+
+      // Connect nodes
+      const oscMix = ctx.createGain();
+      oscMix.gain.value = 0.7;
+
+      osc1.connect(oscMix);
+      osc2.connect(oscMix);
+      oscMix.connect(filter);
+      filter.connect(shaper);
+      shaper.connect(masterGain);
+      masterGain.connect(ctx.destination);
+
+      osc1.start(now);
+      osc2.start(now);
+      lfo.start(now);
+
+      osc1.stop(now + duration + 0.05);
+      osc2.stop(now + duration + 0.05);
+      lfo.stop(now + duration + 0.05);
+    }
+
+    function getParams() {
       return {
-        entity,
-        x: sx, y: sy, prevX: sx, prevY: sy,
-        vx: Math.cos(launchAngle) * speed,
-        vy: Math.sin(launchAngle) * speed,
-        speedMult,
-        r: world.ballR,
-        alive: true,
-        sproutedOnce: false,
-        tethers: [],
-        flash: 0
+        startFreq: Number(startFreqInput.value),
+        endFreq: Number(endFreqInput.value),
+        drive: Number(driveInput.value),
+        duration: Number(durationInput.value)
       };
+    }
+
+    document.getElementById("playBtn").addEventListener("click", () => {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      const ctx = new AudioCtx();
+      buildGrowlSound(ctx, getParams());
     });
 
-    syncRosterStrip();
-    syncRemainingCounter();
-  }
+    // Convert AudioBuffer to downloadable WAV file
+    function audioBufferToWav(buffer) {
+      const numChannels = buffer.numberOfChannels;
+      const sampleRate = buffer.sampleRate;
+      const format = 1; // PCM
+      const bitDepth = 16;
+      const samples = buffer.getChannelData(0);
+      const dataLength = samples.length * (bitDepth / 8);
+      const totalLength = 44 + dataLength;
+      const arrayBuffer = new ArrayBuffer(totalLength);
+      const view = new DataView(arrayBuffer);
 
-  function emitSparks(x, y, color, count, speedScale = 1) {
-    for (let i = 0; i < count; i++) {
-      const angle = Math.random() * Math.PI * 2;
-      const spd = (32 + Math.random() * 120) * speedScale;
-      world.particles.push({
-        x, y,
-        vx: Math.cos(angle) * spd,
-        vy: Math.sin(angle) * spd,
-        life: 1,
-        decay: 1.8 + Math.random() * 1.35,
-        size: 1.3 + Math.random() * 2.1,
-        color
-      });
-    }
-  }
-
-  function emitRingPulse(x, y, color, maxR) {
-    world.shockwaves.push({ x, y, r: 4, maxR, color, alpha: 0.8 });
-  }
-
-  function eliminateCompetitor(ball) {
-    if (!ball.alive) return;
-    ball.alive = false;
-    ball.tethers = [];
-    world.shake = 4.5;
-    emitSparks(ball.x, ball.y, ball.entity.neon, 32, 1.25);
-    emitRingPulse(ball.x, ball.y, ball.entity.neon, 56);
-    audio.playEliminationBurst();
-    triggerOutBanner(ball.entity.name);
-    syncRosterStrip();
-    syncRemainingCounter();
-
-    const remaining = world.balls.filter(b => b.alive);
-    if (remaining.length === 1 && !world.champion) {
-      declareChampion(remaining[0]);
-    }
-  }
-
-  function declareChampion(champ) {
-    world.champion = champ;
-    syncRemainingCounter();
-    audio.playChampionFanfare();
-    emitSparks(champ.x, champ.y, "#facc15", 42, 1.3);
-    emitRingPulse(champ.x, champ.y, "#facc15", 78);
-
-    const winCanvas = document.getElementById("winnerAvatar");
-    const wCtx = winCanvas.getContext("2d");
-    wCtx.clearRect(0, 0, 160, 160);
-    wCtx.drawImage(getEntityCanvas(champ.entity, 160), 0, 0);
-
-    document.getElementById("winnerTitle").textContent = `${champ.entity.name} WINS!`;
-    world.restartSeconds = 4;
-    document.getElementById("restartCountdownText").textContent = `NEXT MATCH IN ${world.restartSeconds}S`;
-    document.getElementById("winnerModal").classList.add("active");
-
-    stopRestartCountdown();
-    world.restartTimer = setInterval(() => {
-      world.restartSeconds -= 1;
-      if (world.restartSeconds <= 0) {
-        stopRestartCountdown();
-        startNewMatch();
-      } else {
-        document.getElementById("restartCountdownText").textContent = `NEXT MATCH IN ${world.restartSeconds}S`;
-      }
-    }, 1000);
-  }
-
-  function stepSubstep(dt) {
-    if (world.paused) return;
-    const alive = world.balls.filter(b => b.alive);
-
-    for (let i = 0; i < alive.length; i++) {
-      const b = alive[i];
-      b.prevX = b.x; b.prevY = b.y;
-      b.x += b.vx * dt; b.y += b.vy * dt;
-      if (b.flash > 0) b.flash = Math.max(0, b.flash - dt * 5);
-    }
-
-    // Ring wall bounce & laser tether sprouting
-    for (let i = 0; i < alive.length; i++) {
-      const b = alive[i];
-      const dx = b.x - world.cx, dy = b.y - world.cy;
-      const dist = Math.hypot(dx, dy);
-      const maxDist = world.ringR - b.r;
-
-      if (dist >= maxDist) {
-        const nx = dist > 0.0001 ? dx / dist : 1;
-        const ny = dist > 0.0001 ? dy / dist : 0;
-        b.x = world.cx + nx * (maxDist - 0.5);
-        b.y = world.cy + ny * (maxDist - 0.5);
-
-        const vn = b.vx * nx + b.vy * ny;
-        if (vn > 0) {
-          b.vx -= 2 * vn * nx;
-          b.vy -= 2 * vn * ny;
-        }
-        deflectBall(b, 0.14);
-
-        const impactAngle = Math.atan2(ny, nx);
-        const spreadOffsets = [-0.18, -0.06, 0.06, 0.18];
-        for (let k = 0; k < spreadOffsets.length; k++) {
-          if (b.tethers.length >= state.maxTethers) break;
-          const ang = impactAngle + spreadOffsets[k];
-          b.tethers.push({
-            angle: ang,
-            wx: world.cx + Math.cos(ang) * world.ringR,
-            wy: world.cy + Math.sin(ang) * world.ringR
-          });
-        }
-        b.sproutedOnce = true;
-        b.flash = 1;
-        emitSparks(world.cx + nx * world.ringR, world.cy + ny * world.ringR, b.entity.neon, 5, 0.6);
-        audio.playBounceDrop(i, false);
-      }
-    }
-
-    // Ball-to-ball elastic collisions
-    for (let i = 0; i < alive.length; i++) {
-      for (let j = i + 1; j < alive.length; j++) {
-        const a = alive[i], b = alive[j];
-        const dx = b.x - a.x, dy = b.y - a.y;
-        const dist = Math.hypot(dx, dy);
-        const minDist = a.r + b.r;
-        if (dist < minDist) {
-          const nx = dist > 0.0001 ? dx / dist : Math.cos(i + j);
-          const ny = dist > 0.0001 ? dy / dist : Math.sin(i + j);
-          const push = (minDist - dist) * 0.5 + 0.3;
-          a.x -= nx * push; a.y -= ny * push;
-          b.x += nx * push; b.y += ny * push;
-
-          const rvx = b.vx - a.vx, rvy = b.vy - a.vy;
-          const relNormal = rvx * nx + rvy * ny;
-          if (relNormal < 0) {
-            a.vx += relNormal * nx; a.vy += relNormal * ny;
-            b.vx -= relNormal * nx; b.vy -= relNormal * ny;
-          }
-          deflectBall(a, 0.14);
-          deflectBall(b, 0.14);
-          audio.playBounceDrop(i + j, true);
+      function writeString(offset, str) {
+        for (let i = 0; i < str.length; i++) {
+          view.setUint8(offset + i, str.charCodeAt(i));
         }
       }
-    }
 
-    // Laser tether snapping & elimination
-    for (let i = 0; i < alive.length; i++) {
-      const attacker = alive[i];
-      const hitReach = attacker.r + 3.2;
-      for (let j = 0; j < alive.length; j++) {
-        if (i === j) continue;
-        const target = alive[j];
-        if (!target.alive || target.tethers.length === 0) continue;
+      writeString(0, "RIFF");
+      view.setUint32(4, 36 + dataLength, true);
+      writeString(8, "WAVE");
+      writeString(12, "fmt ");
+      view.setUint32(16, 16, true);
+      view.setUint16(20, format, true);
+      view.setUint16(22, numChannels, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * numChannels * (bitDepth / 8), true);
+      view.setUint16(32, numChannels * (bitDepth / 8), true);
+      view.setUint16(34, bitDepth, true);
+      writeString(36, "data");
+      view.setUint32(40, dataLength, true);
 
-        let cutOccurred = false;
-        for (let tIdx = target.tethers.length - 1; tIdx >= 0; tIdx--) {
-          const tether = target.tethers[tIdx];
-          const bodyDist = pointToSegmentDist(attacker.x, attacker.y, target.x, target.y, tether.wx, tether.wy);
-          const sweptCross = segmentsCross(attacker.prevX, attacker.prevY, attacker.x, attacker.y, target.x, target.y, tether.wx, tether.wy);
-          if (bodyDist <= hitReach || sweptCross) {
-            target.tethers.splice(tIdx, 1);
-            cutOccurred = true;
-            emitSparks((attacker.x + tether.wx) * 0.5, (attacker.y + tether.wy) * 0.5, target.entity.neon, 4, 0.65);
-            audio.playTetherClink();
-          }
-        }
-        if (cutOccurred && target.sproutedOnce && target.tethers.length === 0) {
-          eliminateCompetitor(target);
-        }
-      }
-    }
-
-    // Particles & shockwaves
-    for (let i = world.particles.length - 1; i >= 0; i--) {
-      const p = world.particles[i];
-      p.x += p.vx * dt; p.y += p.vy * dt;
-      p.vx *= 0.94; p.vy *= 0.94;
-      p.life -= p.decay * dt;
-      if (p.life <= 0) world.particles.splice(i, 1);
-    }
-
-    for (let i = world.shockwaves.length - 1; i >= 0; i--) {
-      const s = world.shockwaves[i];
-      s.r += 155 * dt;
-      s.alpha -= 1.8 * dt;
-      if (s.alpha <= 0 || s.r >= s.maxR) world.shockwaves.splice(i, 1);
-    }
-
-    if (world.shake > 0) world.shake = Math.max(0, world.shake - 24 * dt);
-  }
-
-  function roundPillPath(c, x, y, w, h, r) {
-    c.beginPath();
-    c.moveTo(x + r, y);
-    c.lineTo(x + w - r, y);
-    c.quadraticCurveTo(x + w, y, x + w, y + r);
-    c.lineTo(x + w, y + h - r);
-    c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-    c.lineTo(x + r, y + h);
-    c.quadraticCurveTo(x, y + h, x, y + h - r);
-    c.lineTo(x, y + r);
-    c.quadraticCurveTo(x, y, x + r, y);
-    c.closePath();
-  }
-
-  function renderFrame() {
-    const w = canvas.clientWidth || 360;
-    const h = canvas.clientHeight || 360;
-    ctx.clearRect(0, 0, w, h);
-    ctx.save();
-
-    if (world.shake > 0.1) {
-      ctx.translate((Math.random() - 0.5) * world.shake, (Math.random() - 0.5) * world.shake);
-    }
-
-    const cx = world.cx, cy = world.cy, R = world.ringR;
-    ctx.drawImage(getFootballPitchCanvas(R), cx - R, cy - R, R * 2, R * 2);
-
-    ctx.beginPath();
-    ctx.arc(cx, cy, R, 0, Math.PI * 2);
-    ctx.strokeStyle = "#ffffff";
-    ctx.lineWidth = 1.6;
-    ctx.stroke();
-
-    for (let i = 0; i < world.shockwaves.length; i++) {
-      const s = world.shockwaves[i];
-      ctx.beginPath();
-      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-      ctx.strokeStyle = s.color;
-      ctx.globalAlpha = Math.max(0, s.alpha);
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-    }
-    ctx.globalAlpha = 1;
-
-    const alive = world.balls.filter(b => b.alive);
-    for (let i = 0; i < alive.length; i++) {
-      const b = alive[i];
-      if (b.tethers.length === 0) continue;
-      ctx.strokeStyle = b.entity.neon;
-      ctx.globalAlpha = 0.95;
-      ctx.lineWidth = 0.85;
-      ctx.beginPath();
-      for (let t = 0; t < b.tethers.length; t++) {
-        const ray = b.tethers[t];
-        ctx.moveTo(b.x, b.y);
-        ctx.lineTo(ray.wx, ray.wy);
-      }
-      ctx.stroke();
-    }
-    ctx.globalAlpha = 1;
-
-    for (let i = 0; i < world.particles.length; i++) {
-      const p = world.particles[i];
-      ctx.fillStyle = p.color;
-      ctx.globalAlpha = Math.max(0, p.life);
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.globalAlpha = 1;
-
-    for (let i = 0; i < alive.length; i++) {
-      const b = alive[i];
-      const emblem = getEntityCanvas(b.entity, 128);
-      ctx.drawImage(emblem, b.x - b.r, b.y - b.r, b.r * 2, b.r * 2);
-
-      ctx.beginPath();
-      ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
-      ctx.strokeStyle = b.flash > 0.2 ? "#ffffff" : b.entity.neon;
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-
-      const tag = b.entity.name;
-      ctx.font = "900 7.5px sans-serif";
-      const tw = ctx.measureText(tag).width;
-      const pw = tw + 7, ph = 10.5;
-      const px = b.x - pw / 2, py = b.y + b.r + 2;
-      ctx.fillStyle = "rgba(0, 0, 0, 0.85)";
-      roundPillPath(ctx, px, py, pw, ph, 3.2);
-      ctx.fill();
-      ctx.fillStyle = "#ffffff";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(tag, b.x, py + ph / 2 + 0.3);
-    }
-
-    ctx.restore();
-  }
-
-  // =========================================================================
-  // 5. SMOOTH 9:15 (450x750) 30FPS OFFSCREEN RECORDER + EBML DURATION PATCHER
-  // =========================================================================
-  let recorder = null;
-  let recChunks = [];
-  let isRecording = false;
-  let recStartTime = 0;
-  let recTimerInterval = null;
-  let exportCanvas = null;
-  let exportCtx = null;
-  let lastExportDraw = 0;
-  let recToastTimer = null;
-
-  function formatDurationMMSS(ms) {
-    const totalSec = Math.max(0, Math.floor(ms / 1000));
-    const mins = String(Math.floor(totalSec / 60)).padStart(2, "0");
-    const secs = String(totalSec % 60).padStart(2, "0");
-    return `${mins}:${secs}`;
-  }
-
-  function showRecToast(message) {
-    const el = document.getElementById("recToast");
-    el.textContent = message;
-    el.classList.add("visible");
-    if (recToastTimer) clearTimeout(recToastTimer);
-    recToastTimer = setTimeout(() => el.classList.remove("visible"), 3000);
-  }
-
-  async function fixWebmDuration(blob, durationMs) {
-    try {
-      const buffer = await blob.arrayBuffer();
-      const bytes = new Uint8Array(buffer);
-      const len = bytes.length;
-
-      function readVint(offset, isId) {
-        if (offset >= len) return null;
-        const first = bytes[offset];
-        if (first === 0) return null;
-        let mask = 0x80;
-        let width = 1;
-        while (width <= 8 && (first & mask) === 0) {
-          mask >>= 1;
-          width++;
-        }
-        if (width > 8 || offset + width > len) return null;
-        let val = isId ? first : (first & (mask - 1));
-        let allOnes = !isId && ((first & (mask - 1)) === (mask - 1));
-        for (let i = 1; i < width; i++) {
-          const b = bytes[offset + i];
-          val = val * 256 + b;
-          if (!isId && b !== 0xff) allOnes = false;
-        }
-        return { value: allOnes ? -1 : val, width };
+      let offset = 44;
+      for (let i = 0; i < samples.length; i++) {
+        const s = Math.max(-1, Math.min(1, samples[i]));
+        view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+        offset += 2;
       }
 
-      // Skip EBML Header (0x1A45DFA3)
-      let pos = 0;
-      const ebmlId = readVint(pos, true);
-      if (!ebmlId || ebmlId.value !== 0x1A45DFA3) return blob;
-      pos += ebmlId.width;
-      const ebmlSize = readVint(pos, false);
-      if (!ebmlSize || ebmlSize.value < 0) return blob;
-      pos += ebmlSize.width + ebmlSize.value;
-
-      // Locate Segment (0x18538067)
-      const segId = readVint(pos, true);
-      if (!segId || segId.value !== 0x18538067) return blob;
-      const segSizeOffset = pos + segId.width;
-      const segSize = readVint(segSizeOffset, false);
-      if (!segSize) return blob;
-      const segDataStart = segSizeOffset + segSize.width;
-
-      // Scan Segment top-level children for Info (0x1549A966)
-      let scan = segDataStart;
-      const scanLimit = Math.min(len, segDataStart + 65536);
-      let infoHeaderOffset = -1;
-      let infoSizeOffset = -1;
-      let infoSizeObj = null;
-
-      while (scan < scanLimit) {
-        const elId = readVint(scan, true);
-        if (!elId) break;
-        const elSize = readVint(scan + elId.width, false);
-        if (!elSize) break;
-        if (elId.value === 0x1549A966) {
-          infoHeaderOffset = scan;
-          infoSizeOffset = scan + elId.width;
-          infoSizeObj = elSize;
-          break;
-        }
-        if (elSize.value < 0) break;
-        scan += elId.width + elSize.width + elSize.value;
-      }
-
-      if (infoHeaderOffset < 0 || !infoSizeObj || infoSizeObj.value < 0) return blob;
-
-      const infoDataStart = infoSizeOffset + infoSizeObj.width;
-      const infoDataEnd = infoDataStart + infoSizeObj.value;
-      if (infoDataEnd > len) return blob;
-
-      let timecodeScale = 1000000;
-      let durationDataOffset = -1;
-      let durationByteLen = 0;
-
-      let p = infoDataStart;
-      while (p < infoDataEnd) {
-        const childId = readVint(p, true);
-        if (!childId) break;
-        const childSize = readVint(p + childId.width, false);
-        if (!childSize || childSize.value < 0) break;
-        const dataPos = p + childId.width + childSize.width;
-        if (dataPos + childSize.value > infoDataEnd) break;
-
-        if (childId.value === 0x2AD7B1 && childSize.value <= 8) {
-          let scale = 0;
-          for (let i = 0; i < childSize.value; i++) {
-            scale = scale * 256 + bytes[dataPos + i];
-          }
-          if (scale > 0) timecodeScale = scale;
-        } else if (childId.value === 0x4489) {
-          durationDataOffset = dataPos;
-          durationByteLen = childSize.value;
-        }
-        p = dataPos + childSize.value;
-      }
-
-      const scaledDuration = (durationMs * 1000000) / timecodeScale;
-
-      if (durationDataOffset >= 0 && (durationByteLen === 4 || durationByteLen === 8)) {
-        const view = new DataView(buffer);
-        if (durationByteLen === 8) {
-          view.setFloat64(durationDataOffset, scaledDuration, false);
-        } else {
-          view.setFloat32(durationDataOffset, scaledDuration, false);
-        }
-        return new Blob([buffer], { type: blob.type });
-      }
-
-      if (infoSizeObj.width < 8) {
-        const addedBytes = 11;
-        const newInfoPayloadLen = infoSizeObj.value + addedBytes;
-        const maxValForWidth = Math.pow(2, 7 * infoSizeObj.width) - 2;
-        if (newInfoPayloadLen > maxValForWidth) return blob;
-
-        const out = new Uint8Array(len + addedBytes);
-        out.set(bytes.subarray(0, infoDataEnd), 0);
-
-        let rem = newInfoPayloadLen;
-        for (let i = infoSizeObj.width - 1; i >= 0; i--) {
-          out[infoSizeOffset + i] = rem & 0xff;
-          rem = Math.floor(rem / 256);
-        }
-        out[infoSizeOffset] |= (1 << (8 - infoSizeObj.width));
-
-        out[infoDataEnd] = 0x44;
-        out[infoDataEnd + 1] = 0x89;
-        out[infoDataEnd + 2] = 0x88;
-        const durView = new DataView(out.buffer, infoDataEnd + 3, 8);
-        durView.setFloat64(0, scaledDuration, false);
-
-        out.set(bytes.subarray(infoDataEnd), infoDataEnd + addedBytes);
-
-        if (segSize.value >= 0) {
-          const newSegLen = segSize.value + addedBytes;
-          const maxSegVal = Math.pow(2, 7 * segSize.width) - 2;
-          if (newSegLen <= maxSegVal) {
-            let sRem = newSegLen;
-            for (let i = segSize.width - 1; i >= 0; i--) {
-              out[segSizeOffset + i] = sRem & 0xff;
-              sRem = Math.floor(sRem / 256);
-            }
-            out[segSizeOffset] |= (1 << (8 - segSize.width));
-          }
-        }
-
-        return new Blob([out], { type: blob.type });
-      }
-
-      return blob;
-    } catch (err) {
-      return blob;
-    }
-  }
-
-  function renderExportFrame(now) {
-    if (!isRecording || !exportCanvas || !exportCtx) return;
-    if (now - lastExportDraw < 32) return; // ~30fps smooth pace
-    lastExportDraw = now;
-
-    const ew = exportCanvas.width;
-    const eh = exportCanvas.height;
-
-    exportCtx.fillStyle = "#000000";
-    exportCtx.fillRect(0, 0, ew, eh);
-
-    const total = world.balls.length;
-    const cols = Math.min(Math.max(total, 1), 11);
-    const rows = Math.max(1, Math.ceil(total / cols));
-    const cardW = 34;
-    const gapX = 5;
-    const rowH = 34;
-    const startY = 122 - rows * rowH;
-
-    // Centered DEATH NIGHT Header directly above roster strip (no UI controls)
-    exportCtx.save();
-    exportCtx.fillStyle = "rgba(255, 255, 255, 0.42)";
-    exportCtx.font = "800 15px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-    exportCtx.textAlign = "center";
-    exportCtx.textBaseline = "bottom";
-    exportCtx.fillText("DEATH NIGHT", ew / 2, startY - 8);
-    exportCtx.restore();
-
-    // Horizontal Roster Strip
-    if (total > 0) {
-      world.balls.forEach((b, idx) => {
-        const rIdx = Math.floor(idx / cols);
-        const cIdx = idx % cols;
-        const rowCount = Math.min(cols, total - rIdx * cols);
-        const rowW = rowCount * cardW + (rowCount - 1) * gapX;
-        const cx = (ew - rowW) / 2 + cIdx * (cardW + gapX) + cardW / 2;
-        const cy = startY + rIdx * rowH + 12;
-        const avR = 11;
-
-        exportCtx.save();
-        if (!b.alive) exportCtx.globalAlpha = 0.25;
-        exportCtx.drawImage(getEntityCanvas(b.entity, 64), cx - avR, cy - avR, avR * 2, avR * 2);
-
-        exportCtx.beginPath();
-        exportCtx.arc(cx, cy, avR, 0, Math.PI * 2);
-        exportCtx.strokeStyle = b.alive ? b.entity.neon : "rgba(255,255,255,0.14)";
-        exportCtx.lineWidth = 1.4;
-        exportCtx.stroke();
-
-        exportCtx.fillStyle = "rgba(255, 255, 255, 0.9)";
-        exportCtx.font = "800 6.5px sans-serif";
-        exportCtx.textAlign = "center";
-        exportCtx.textBaseline = "top";
-        exportCtx.fillText(b.entity.name.slice(0, 8), cx, cy + avR + 2);
-        exportCtx.restore();
-      });
+      return new Blob([arrayBuffer], { type: "audio/wav" });
     }
 
-    // Elimination Banner
-    if (outBanner.classList.contains("visible") && outBanner.textContent) {
-      exportCtx.save();
-      exportCtx.font = "900 19px sans-serif";
-      exportCtx.textAlign = "center";
-      exportCtx.textBaseline = "middle";
-      exportCtx.strokeStyle = "#d946ef";
-      exportCtx.lineWidth = 2;
-      exportCtx.strokeText(outBanner.textContent, ew / 2, 144);
-      exportCtx.fillStyle = "#ffffff";
-      exportCtx.fillText(outBanner.textContent, ew / 2, 144);
-      exportCtx.restore();
-    }
+    document.getElementById("downloadBtn").addEventListener("click", async () => {
+      const params = getParams();
+      const sampleRate = 44100;
+      const length = Math.ceil(sampleRate * (params.duration + 0.08));
+      const offlineCtx = new OfflineAudioContext(1, length, sampleRate);
 
-    // Center Circular Arena
-    const arenaSide = ew;
-    const arenaTop = 160;
-    exportCtx.drawImage(canvas, 0, arenaTop, arenaSide, arenaSide);
+      buildGrowlSound(offlineCtx, params);
+      const renderedBuffer = await offlineCtx.startRendering();
+      const wavBlob = audioBufferToWav(renderedBuffer);
 
-    // Remaining Counter Below Arena
-    exportCtx.fillStyle = "rgba(255, 255, 255, 0.95)";
-    exportCtx.font = "800 16px sans-serif";
-    exportCtx.textAlign = "center";
-    exportCtx.textBaseline = "top";
-    exportCtx.fillText(remainingCounter.textContent, ew / 2, arenaTop + arenaSide + 10);
-
-    // Champion Modal if active
-    if (document.getElementById("winnerModal").classList.contains("active") && world.champion) {
-      exportCtx.save();
-      exportCtx.fillStyle = "rgba(0, 0, 0, 0.82)";
-      exportCtx.fillRect(0, 0, ew, eh);
-
-      const cw = 298;
-      const ch = 212;
-      const cx = (ew - cw) / 2;
-      const cy = (eh - ch) / 2;
-
-      exportCtx.fillStyle = "#000000";
-      roundPillPath(exportCtx, cx, cy, cw, ch, 22);
-      exportCtx.fill();
-      exportCtx.strokeStyle = "rgba(250, 204, 21, 0.92)";
-      exportCtx.lineWidth = 2;
-      roundPillPath(exportCtx, cx, cy, cw, ch, 22);
-      exportCtx.stroke();
-
-      const avR = 46;
-      const avCx = ew / 2;
-      const avCy = cy + 72;
-      exportCtx.drawImage(getEntityCanvas(world.champion.entity, 160), avCx - avR, avCy - avR, avR * 2, avR * 2);
-      exportCtx.beginPath();
-      exportCtx.arc(avCx, avCy, avR, 0, Math.PI * 2);
-      exportCtx.strokeStyle = "#facc15";
-      exportCtx.lineWidth = 3;
-      exportCtx.stroke();
-
-      exportCtx.fillStyle = "#ffffff";
-      exportCtx.font = "900 21px sans-serif";
-      exportCtx.textAlign = "center";
-      exportCtx.textBaseline = "top";
-      exportCtx.fillText(document.getElementById("winnerTitle").textContent, ew / 2, cy + 134);
-
-      exportCtx.fillStyle = "#94a3b8";
-      exportCtx.font = "700 12.5px sans-serif";
-      exportCtx.fillText(document.getElementById("restartCountdownText").textContent, ew / 2, cy + 166);
-      exportCtx.restore();
-    }
-  }
-
-  function startRecording() {
-    audio.unlock();
-    if (!document.createElement("canvas").captureStream || typeof MediaRecorder === "undefined") {
-      showRecToast("Video recording unavailable in this browser.");
-      return;
-    }
-    if (!exportCanvas) {
-      exportCanvas = document.createElement("canvas");
-      exportCanvas.width = 450;
-      exportCanvas.height = 750;
-      exportCtx = exportCanvas.getContext("2d", { alpha: false });
-    }
-    renderExportFrame(performance.now());
-    const vStream = exportCanvas.captureStream(30);
-    const tracks = [...vStream.getVideoTracks()];
-    if (audio.streamDest && audio.streamDest.stream) {
-      tracks.push(...audio.streamDest.stream.getAudioTracks());
-    }
-    const stream = new MediaStream(tracks);
-    recChunks = [];
-
-    const mimeCandidates = [
-      "video/mp4;codecs=avc1,mp4a.40.2",
-      "video/mp4",
-      "video/webm;codecs=vp9,opus",
-      "video/webm;codecs=vp8,opus",
-      "video/webm"
-    ];
-    let chosenMime = "";
-    if (typeof MediaRecorder.isTypeSupported === "function") {
-      for (const m of mimeCandidates) {
-        if (MediaRecorder.isTypeSupported(m)) {
-          chosenMime = m;
-          break;
-        }
-      }
-    }
-
-    try {
-      const opts = { videoBitsPerSecond: 3000000 };
-      if (chosenMime) opts.mimeType = chosenMime;
-      recorder = new MediaRecorder(stream, opts);
-    } catch (e) {
-      recorder = new MediaRecorder(stream);
-    }
-
-    recorder.ondataavailable = (ev) => {
-      if (ev.data && ev.data.size > 0) recChunks.push(ev.data);
-    };
-
-    recorder.onstop = async () => {
-      const elapsedMs = Math.max(1000, performance.now() - recStartTime);
-      const formattedTime = formatDurationMMSS(elapsedMs);
-      const mime = recorder.mimeType || chosenMime || "video/webm";
-      const isMp4 = mime.toLowerCase().includes("mp4");
-      let blob = new Blob(recChunks, { type: mime });
-
-      if (!isMp4) {
-        blob = await fixWebmDuration(blob, elapsedMs);
-      }
-
-      const ext = isMp4 ? "mp4" : "webm";
-      const url = URL.createObjectURL(blob);
+      const url = URL.createObjectURL(wavBlob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `DEATH_NIGHT_${formattedTime.replace(":", "m")}s_${Date.now()}.${ext}`;
-      document.body.appendChild(a);
+      a.download = "bass-growl-drop.wav";
       a.click();
-      showRecToast(`Saved ${formattedTime} video (${ext.toUpperCase()})`);
-      setTimeout(() => {
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-      }, 2000);
-    };
-
-    recorder.start(250);
-    isRecording = true;
-    recStartTime = performance.now();
-
-    const quickBtn = document.getElementById("recQuickBtn");
-    const quickLabel = document.getElementById("recQuickLabel");
-    const modalBtn = document.getElementById("modalRecToggleBtn");
-
-    quickBtn.classList.add("recording");
-    quickLabel.textContent = "00:00";
-    modalBtn.textContent = "■ STOP & SAVE (00:00)";
-
-    if (recTimerInterval) clearInterval(recTimerInterval);
-    recTimerInterval = setInterval(() => {
-      if (!isRecording) return;
-      const tStr = formatDurationMMSS(performance.now() - recStartTime);
-      quickLabel.textContent = tStr;
-      modalBtn.textContent = `■ STOP & SAVE (${tStr})`;
-    }, 250);
-
-    document.getElementById("settingsModal").classList.remove("active");
-    world.paused = false;
-    showRecToast("Recording started...");
-  }
-
-  function stopRecording() {
-    if (recTimerInterval) {
-      clearInterval(recTimerInterval);
-      recTimerInterval = null;
-    }
-    if (recorder && recorder.state !== "inactive") {
-      recorder.stop();
-    }
-    isRecording = false;
-    document.getElementById("recQuickBtn").classList.remove("recording");
-    document.getElementById("recQuickLabel").textContent = "REC";
-    document.getElementById("modalRecToggleBtn").textContent = "● START / STOP RECORDING";
-  }
-
-  // =========================================================================
-  // 6. MAIN ANIMATION LOOP (120HZ FIXED TIMESTEP)
-  // =========================================================================
-  let lastTimestamp = 0;
-  let physicsAccum = 0;
-  const SUBSTEP_DT = 1 / 120;
-
-  function loop(now) {
-    if (!lastTimestamp) lastTimestamp = now;
-    let deltaSec = (now - lastTimestamp) / 1000;
-    lastTimestamp = now;
-    if (deltaSec > 0.05) deltaSec = 0.05;
-
-    physicsAccum += deltaSec;
-    while (physicsAccum >= SUBSTEP_DT) {
-      stepSubstep(SUBSTEP_DT);
-      physicsAccum -= SUBSTEP_DT;
-    }
-
-    renderFrame();
-    renderExportFrame(now);
-    requestAnimationFrame(loop);
-  }
-
-  // =========================================================================
-  // 7. SETTINGS MODAL & EVENT BINDING
-  // =========================================================================
-  let draftMode = state.mode;
-  let draftFlagIds = [...state.selectedFlagIds];
-  let draftStarIds = [...state.selectedStarIds];
-  let draftSpeed = state.speedPreset;
-  let pendingPhoto = null;
-
-  function draftPool() { return draftMode === "flags" ? flagPool : starPool; }
-  function draftSelected() { return draftMode === "flags" ? draftFlagIds : draftStarIds; }
-  function setDraftSelected(ids) {
-    if (draftMode === "flags") draftFlagIds = ids;
-    else draftStarIds = ids;
-  }
-
-  function highlightModes() {
-    document.querySelectorAll(".mode-btn").forEach(btn => {
-      btn.classList.toggle("active", btn.getAttribute("data-mode") === draftMode);
+      URL.revokeObjectURL(url);
     });
-  }
-
-  function highlightCountPresets() {
-    const count = draftSelected().length;
-    const len = draftPool().length;
-    document.querySelectorAll(".preset-btn").forEach(btn => {
-      const val = parseInt(btn.getAttribute("data-count"), 10);
-      btn.classList.toggle("active", val === 99 ? count === len : count === val);
-    });
-  }
-
-  function highlightSpeedPresets() {
-    document.querySelectorAll(".speed-btn").forEach(btn => {
-      btn.classList.toggle("active", btn.getAttribute("data-speed") === draftSpeed);
-    });
-  }
-
-  function refreshSettingsGrid() {
-    const grid = document.getElementById("itemsGrid");
-    const pill = document.getElementById("selectedCountPill");
-    const pool = draftPool();
-    const selected = draftSelected();
-    pill.textContent = selected.length;
-    grid.innerHTML = "";
-
-    pool.forEach(item => {
-      const active = selected.includes(item.id);
-      const card = document.createElement("div");
-      card.className = "item-card" + (active ? " selected" : "");
-      const thumb = document.createElement("canvas");
-      thumb.width = 64;
-      thumb.height = 64;
-      thumb.getContext("2d").drawImage(getEntityCanvas(item, 64), 0, 0);
-
-      const nameSpan = document.createElement("span");
-      nameSpan.className = "item-card-name";
-      nameSpan.textContent = item.name;
-
-      const dot = document.createElement("span");
-      dot.className = "item-card-dot";
-
-      card.appendChild(thumb);
-      card.appendChild(nameSpan);
-      card.appendChild(dot);
-
-      card.addEventListener("click", () => {
-        const list = draftSelected();
-        const idx = list.indexOf(item.id);
-        if (idx >= 0) list.splice(idx, 1);
-        else list.push(item.id);
-        highlightCountPresets();
-        refreshSettingsGrid();
-      });
-
-      grid.appendChild(card);
-    });
-  }
-
-  function bindEvents() {
-    const unlock = () => audio.unlock();
-    window.addEventListener("pointerdown", unlock, { passive: true });
-    window.addEventListener("touchstart", unlock, { passive: true });
-    window.addEventListener("click", unlock, { passive: true });
-
-    document.getElementById("recQuickBtn").addEventListener("click", () => {
-      if (isRecording) stopRecording();
-      else startRecording();
-    });
-
-    document.getElementById("modalRecToggleBtn").addEventListener("click", () => {
-      if (isRecording) stopRecording();
-      else startRecording();
-    });
-
-    const muteBtn = document.getElementById("soundToggleBtn");
-    muteBtn.addEventListener("click", () => {
-      audio.unlock();
-      audio.setMuted(!audio.muted);
-      muteBtn.textContent = audio.muted ? "🔇" : "🔊";
-      if (!audio.muted) audio.playBounceDrop(0, false);
-    });
-
-    document.getElementById("settingsBtn").addEventListener("click", () => {
-      audio.unlock();
-      world.paused = true;
-      draftMode = state.mode;
-      draftFlagIds = [...state.selectedFlagIds];
-      draftStarIds = [...state.selectedStarIds];
-      draftSpeed = state.speedPreset;
-      document.getElementById("settingsError").style.display = "none";
-      highlightModes();
-      highlightCountPresets();
-      highlightSpeedPresets();
-      refreshSettingsGrid();
-      document.getElementById("settingsModal").classList.add("active");
-    });
-
-    document.getElementById("closeSettingsBtn").addEventListener("click", () => {
-      document.getElementById("settingsModal").classList.remove("active");
-      world.paused = false;
-    });
-
-    document.querySelectorAll(".mode-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        draftMode = btn.getAttribute("data-mode");
-        if (draftMode === "flags" && draftFlagIds.length < 2) draftFlagIds = flagPool.slice(0, 10).map(f => f.id);
-        if (draftMode === "stars" && draftStarIds.length < 2) draftStarIds = starPool.slice(0, 10).map(s => s.id);
-        highlightModes();
-        highlightCountPresets();
-        refreshSettingsGrid();
-      });
-    });
-
-    document.querySelectorAll(".preset-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        const pool = draftPool();
-        const raw = parseInt(btn.getAttribute("data-count"), 10);
-        const cnt = raw === 99 ? pool.length : Math.min(pool.length, raw);
-        setDraftSelected(pool.slice(0, cnt).map(item => item.id));
-        highlightCountPresets();
-        refreshSettingsGrid();
-      });
-    });
-
-    document.querySelectorAll(".speed-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        draftSpeed = btn.getAttribute("data-speed");
-        highlightSpeedPresets();
-      });
-    });
-
-    document.getElementById("selectAllBtn").addEventListener("click", () => {
-      setDraftSelected(draftPool().map(item => item.id));
-      highlightCountPresets();
-      refreshSettingsGrid();
-    });
-
-    document.getElementById("clearAllBtn").addEventListener("click", () => {
-      setDraftSelected([]);
-      highlightCountPresets();
-      refreshSettingsGrid();
-    });
-
-    const photoInput = document.getElementById("customPhotoInput");
-    const statusMsg = document.getElementById("customStatus");
-    photoInput.addEventListener("change", (e) => {
-      const file = e.target.files && e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        const img = new Image();
-        img.onload = () => {
-          pendingPhoto = img;
-          statusMsg.textContent = "Loaded photo: " + file.name;
-          statusMsg.style.display = "block";
-        };
-        img.src = ev.target.result;
-      };
-      reader.readAsDataURL(file);
-    });
-
-    document.getElementById("addCustomBtn").addEventListener("click", () => {
-      const nameInput = document.getElementById("customNameInput");
-      const cleanName = (nameInput.value || "").trim().toUpperCase();
-      if (!cleanName && !pendingPhoto) {
-        statusMsg.textContent = "Enter a name or choose a photo first.";
-        statusMsg.style.display = "block";
-        return;
-      }
-      const pool = draftPool();
-      const entryName = (cleanName || "STAR " + (pool.length + 1)).slice(0, 13);
-      const palette = ["#22c55e", "#38bdf8", "#f43f5e", "#facc15", "#e879f9", "#fb923c", "#2dd4bf"];
-      const neon = palette[pool.length % palette.length];
-      const newId = "custom_" + Date.now();
-
-      pool.unshift({
-        id: newId,
-        type: draftMode === "flags" ? "flag" : "star",
-        code: "BD",
-        name: entryName,
-        number: String(Math.floor(Math.random() * 99) + 1),
-        neon: neon,
-        j1: neon,
-        j2: "#ffffff",
-        stripe: false,
-        skin: "#e0ac69",
-        hair: "#1c1917",
-        beard: false,
-        style: "short",
-        customImg: pendingPhoto || null,
-        isCustomFallback: !pendingPhoto
-      });
-
-      draftSelected().unshift(newId);
-      nameInput.value = "";
-      photoInput.value = "";
-      pendingPhoto = null;
-      statusMsg.textContent = `Added ${entryName}!`;
-      statusMsg.style.display = "block";
-      highlightCountPresets();
-      refreshSettingsGrid();
-    });
-
-    document.getElementById("applySettingsBtn").addEventListener("click", () => {
-      if (draftSelected().length < 2) {
-        document.getElementById("settingsError").style.display = "block";
-        return;
-      }
-      document.getElementById("settingsError").style.display = "none";
-      state.mode = draftMode;
-      state.selectedFlagIds = [...draftFlagIds];
-      state.selectedStarIds = [...draftStarIds];
-      state.speedPreset = draftSpeed;
-      state.baseSpeed = SPEED_MAP[draftSpeed] || SPEED_MAP.epic;
-      document.getElementById("settingsModal").classList.remove("active");
-      world.paused = false;
-      startNewMatch();
-    });
-
-    document.getElementById("playAgainBtn").addEventListener("click", () => {
-      audio.unlock();
-      startNewMatch();
-    });
-
-    window.addEventListener("resize", handleResize);
-    if (typeof ResizeObserver !== "undefined") {
-      const ro = new ResizeObserver(() => handleResize());
-      const wrap = document.getElementById("arenaWrapper");
-      if (wrap) ro.observe(wrap);
-    }
-  }
-
-  // =========================================================================
-  // 8. IMMEDIATE AUTO-STARTUP
-  // =========================================================================
-  function bootstrap() {
-    bindEvents();
-    handleResize();
-    startNewMatch();
-    requestAnimationFrame(loop);
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", bootstrap);
-  } else {
-    bootstrap();
-  }
-})();
-</script>
+  </script>
 </body>
 </html>
